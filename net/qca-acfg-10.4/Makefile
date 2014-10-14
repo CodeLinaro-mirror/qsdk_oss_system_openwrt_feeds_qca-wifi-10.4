@@ -7,38 +7,35 @@
 
 include $(TOPDIR)/rules.mk
 
-PKG:=qca-acfg
-PKG_NAME:=$(PKG)-10.4
+PKG_NAME:=qca-acfg
 
-PKG_VERSION:=10.4.268
+PKG_VERSION:=10.4.1.1
 PKG_RELEASE:=1
 
-PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG)-$(PKG_VERSION)
-PKG_SOURCE:=$(PKG)-$(PKG_VERSION).tar.bz2
+PKG_SOURCE:=$(PKG_NAME)-$(PKG_VERSION).tar.bz2
 
 include $(INCLUDE_DIR)/package-version-override.mk
 include $(INCLUDE_DIR)/package.mk
 
-PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG)-$(PKG_VERSION)
 PKG_BRANCH:=$(basename $(PKG_VERSION))
 PKG_SOURCE_URL:=http://tritium.qca.qualcomm.com/software/$(PKG_BRANCH)/AP$(PKG_VERSION:999.999.0%=QCAMain%)/src/components
-PKG_BUILD_DEPENDS:=qca-wifi-10.4
+PKG_BUILD_DEPENDS:=qca-wifi
 
-define Package/$(PKG_NAME)
+define Package/qca-acfg
   SECTION:=QCA
   CATEGORY:=QCA Proprietary software
   URL:=http://www.qca.qualcomm.com
   MAINTAINER:=Qualcomm Atheros
   TITLE:=QCA Configuration Utility
-  DEPENDS:=kmod-qca-wifi-10.4 @(!(PACKAGE_hostapd))
+  DEPENDS:=kmod-qca-wifi @(!(PACKAGE_hostapd))
 endef
 
-define Package/$(PKG_NAME)/config
-$(call Package/$(PKG_NAME)/override_source_path,$(PKG))
-$(call Package/$(PKG_NAME)/override_version,$(PKG),$(PKG_SUPPORTED_VERSION))
+define Package/qca-acfg/config
+$(call Package/$(PKG_NAME)/override_source_path,$(PKG_NAME))
+$(call Package/$(PKG_NAME)/override_version,$(PKG_NAME),$(PKG_SUPPORTED_VERSION))
 endef
 
-define Package/$(PKG_NAME)/description
+define Package/qca-acfg/description
  QCA configuration utility provides a set of library
  API's through which user applications can configure
  and register events for wifi driver and hostap
@@ -55,9 +52,9 @@ define Build/Compile
 	$(MAKE) -C $(PKG_BUILD_DIR)/acfg_test_app $(MAKEOPTS) LIB_OUT=acfg
 endef
 
-define Package/$(PKG_NAME)/install
+define Package/qca-acfg/install
 	$(INSTALL_DIR) $(1)/usr/sbin
 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/acfg_test_app/acfg_tool $(1)/usr/sbin
 endef
 
-$(eval $(call BuildPackage,$(PKG_NAME)))
+$(eval $(call BuildPackage,qca-acfg))

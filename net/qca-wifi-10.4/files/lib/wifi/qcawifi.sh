@@ -140,6 +140,9 @@ load_qcawifi() {
 	config_get fw_dump_options qcawifi fw_dump_options
 	[ -n "$fw_dump_options" ] && append umac_args "fw_dump_options=$fw_dump_options"
 
+	config_get enableuartprint qcawifi enableuartprint
+	[ -n "$enableuartprint" ] && append umac_args "enableuartprint=$enableuartprint"
+
 	for mod in $(cat /etc/modules.d/33-qca-wifi*); do
 
 		case ${mod} in
@@ -426,6 +429,9 @@ enable_qcawifi() {
 	config_get txbf_snd_int "$device" txbf_snd_int 100
 	[ -n "$txbf_snd_int" ] && iwpriv "$phy" txbf_snd_int "$txbf_snd_int"
 
+	config_get mcast_echo "$device" mcast_echo
+	[ -n "$mcast_echo" ] && iwpriv "$phy" mcast_echo "${mcast_echo}"
+
 	for vif in $vifs; do
 		local start_hostapd= vif_txpower= nosbeacon= wlanaddr=""
 		config_get ifname "$vif" ifname
@@ -436,7 +442,8 @@ enable_qcawifi() {
 		case "$mode" in
 			sta)
 				config_get_bool nosbeacon "$device" nosbeacon
-				config_get wlanaddr "$device" wlanaddr
+				config_get qwrap_enable "$device" qwrap_enable 0
+				[ $qwrap_enable -gt 0 ] && wlanaddr="00:00:00:00:00:00"
 				;;
 			adhoc)
 				config_get_bool nosbeacon "$vif" sw_merge 1
@@ -1038,9 +1045,17 @@ enable_qcawifi() {
 		}
 		config_list_foreach "$vif" hmmc_add handle_hmmc_add
 
+
+		config_get_bool ap_isolation_enabled $device ap_isolation_enabled 0
+		config_get_bool isolate "$vif" isolate 0
+
+		if [ $ap_isolation_enabled -ne 0 ]; then
+			[ "$mode" = "wrap" ] && isolate=1
+		fi
+
 		local net_cfg bridge
 		net_cfg="$(find_net_config "$vif")"
-		[ -z "$net_cfg" ] || {
+		[ -z "$net_cfg" -o "$isolate" = 1 -a "$mode" = "wrap" ] || {
 			bridge="$(bridge_interface "$net_cfg")"
 			config_set "$vif" bridge "$bridge"
 			start_net "$ifname" "$net_cfg"
@@ -1061,12 +1076,6 @@ enable_qcawifi() {
 		case "$mode" in
 			ap|wrap)
 
-				config_get_bool ap_isolation_enabled $device ap_isolation_enabled 0
-				config_get_bool isolate "$vif" isolate 0
-
-				if [ $ap_isolation_enabled -ne 0 ]; then
-					[ "$mode" = "wrap" ] && isolate=1
-				fi
 
 				iwpriv "$ifname" ap_bridge "$((isolate^1))"
 
@@ -1120,62 +1129,6 @@ enable_qcawifi() {
 	fi
 }
 
-qwrap_stop() {
-	local device=$1
-	local ifidx=0
-	local radioidx=${device#wifi}
-
-	config_get qwrap_enable "$device" qwrap_enable 0
-
-	[ "$qwrap_enable" -gt 0 ] || return
-
-	config_get vifs $device vifs
-
-	for vif in $vifs; do
-
-		config_get mode "$vif" mode
-
-		case "$mode" in
-			wrap)
-				config_load network
-				net_cfg="$(find_net_config "$vif")"
-
-				[ -z "$net_cfg" ] || {
-
-					bridge="$(bridge_interface "$net_cfg")"
-					cd /sys/class/net/${bridge}/brif
-
-					for eth in $(ls -d eth* 2>&-); do
-						br_macaddr="$(cat /sys/class/net/${eth}/address)"
-						[ -n "$br_macaddr" ] && break
-					done
-
-					ifconfig "$bridge" hw ether "$br_macaddr"
-				}
-			;;
-		esac
-
-		ifidx=$(($ifidx + 1))
-
-	done
-
-	[ -f "/var/run/wrapd-$device.pid" ] &&
-		kill "$(cat "/var/run/wrapd-$device.pid")"
-
-	[ -f "/var/run/wpa_supplicant-qwrap-$device.pid" ] &&
-		kill "$(cat "/var/run/wpa_supplicant-qwrap-$device.pid")"
-
-	[ -f "/tmp/qwrap_conf_filename" ] &&
-		rm /tmp/qwrap_conf_filename
-
-	[ -f "/var/run/wrapd-global-$device" ] &&
-		rm -rf /var/run/wrapd-global-$device
-
-	[ -f "/var/run/wpa_supplicant-global-$device" ] &&
-		rm -rf /var/run/wpa_supplicant-global-$device
-
-}
-
 pre_qcawifi() {
 	local action=${1}
 
@@ -1183,77 +1136,12 @@ pre_qcawifi() {
 
 	case "${action}" in
 		disable)
-			config_foreach qwrap_stop wifi-device
 
+			eval "type qwrap_teardown" >/dev/null 2>&1 && qwrap_teardown
 			eval "type icm_teardown" >/dev/null 2>&1 && icm_teardown
 			eval "type wpc_teardown" >/dev/null 2>&1 && wpc_teardown
 		;;
 	esac
-}
-
-qwrap_start() {
-	local device=$1
-	local ifidx=0
-	local radioidx=${device#wifi} iso="" wrapd_vma_conf=""
-
-	config_get qwrap_enable "$device" qwrap_enable 0
-
-	[ "$qwrap_enable" -gt 0 ] || return
-
-	config_get vifs $device vifs
-
-	for vif in $vifs; do
-		local vifname
-
-		config_get vifname "$vif" ifname
-
-		if [ -n $vifname ]; then
-			[ $ifidx -gt 0 ] && vifname="ath${radioidx}$ifidx" || vifname="ath${radioidx}"
-		fi
-
-		config_get mode "$vif" mode
-
-		case "$mode" in
-			wrap)
-				wrapd_ifname=$vifname
-			;;
-			sta)
-				sta_ifname=$vifname
-				wrap_sta_macaddr="$(cat /sys/class/net/${vifname}/address)"
-
-				config_load network
-				net_cfg="$(find_net_config "$vif")"
-				config_set "$net_cfg" macaddr "$wrap_sta_macaddr"
-
-				[ -z "$net_cfg" ] || {
-					bridge="$(bridge_interface "$net_cfg")"
-					ifconfig "$bridge" hw ether "$wrap_sta_macaddr"
-				}
-			;;
-		esac
-
-		ifidx=$(($ifidx + 1))
-
-	done
-
-	config_get_bool ap_isolation_enabled $device ap_isolation_enabled 0
-
-	if [ $ap_isolation_enabled -ne 0 ]; then
-		iso="-I"
-		echo '1 1' > /proc/wrap$radioidx
-	fi
-
-	config_get_bool wrapd_vma $device wrapd_vma 0
-	[ $wrapd_vma -ne 0 ] && wrapd_vma_conf="-v /etc/ath/wrap-vma.conf"
-
-	wrapd_conf_file=$(cat "/tmp/qwrap_conf_filename")
-	wrapd_ctrl_interface="/var/run/wrapd-global-$device"
-	wpa_supplicant_global_ctrl_iface="/var/run/wpa_supplicant-global-$device"
-	wrapd_supplicant_pid="/var/run/wpa_supplicant-qwrap-$device.pid"
-	wrapd_pid="/var/run/wrapd-$device.pid"
-
-	wpa_supplicant -P $wrapd_supplicant_pid -g $wpa_supplicant_global_ctrl_iface -B
-	wrapd ${iso} -P $wrapd_pid -D $device -c $wrapd_conf_file -a $wrapd_ifname -p $sta_ifname $wrapd_vma_conf -g $wrapd_ctrl_interface -w $wpa_supplicant_global_ctrl_iface -B
 }
 
 post_qcawifi() {
@@ -1275,8 +1163,7 @@ post_qcawifi() {
 				wpc_setup
 			}
 
-			# Check for QWRAP enabled radios
-			config_foreach qwrap_start wifi-device
+			eval "type qwrap_setup" >/dev/null 2>&1 && qwrap_setup
 		;;
 	esac
 }

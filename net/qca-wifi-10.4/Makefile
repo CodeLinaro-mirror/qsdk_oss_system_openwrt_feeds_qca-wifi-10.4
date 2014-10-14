@@ -8,17 +8,16 @@
 include $(TOPDIR)/rules.mk
 include $(INCLUDE_DIR)/kernel.mk
 
-PKG:=qca-wifi
-PKG_NAME:=$(PKG)-10.4
+PKG_NAME:=qca-wifi
 
 # This value is custom to this package
 # The first version will be used as a default and the other selectable
 # in the menuconfig
-PKG_VERSION:=10.4.268
+PKG_VERSION:=10.4.1.1
 PKG_RELEASE:=1
 
-PKG_BUILD_DIR:=$(KERNEL_BUILD_DIR)/$(PKG)-$(PKG_VERSION)-$(BUILD_VARIANT)/$(PKG)-$(PKG_VERSION)
-PKG_SOURCE:=$(PKG)-$(PKG_VERSION).tar.bz2
+PKG_BUILD_DIR:=$(KERNEL_BUILD_DIR)/$(PKG_NAME)-$(PKG_VERSION)-$(BUILD_VARIANT)/$(PKG_NAME)-$(PKG_VERSION)
+PKG_SOURCE:=$(PKG_NAME)-$(PKG_VERSION).tar.bz2
 
 include $(INCLUDE_DIR)/package-version-override.mk
 include $(INCLUDE_DIR)/package.mk
@@ -109,17 +108,17 @@ QCAWLAN_MODULE_LIST+=$(strip $(call if_opt_set, ATH_SW_WOW_SUPPORT, \
 ##################### CONFIG RULES ######################
 #########################################################
 
-define KernelPackage/$(PKG_NAME)/Default
+define KernelPackage/qca-wifi/Default
   SECTION:=QCA
   CATEGORY:=QCA Proprietary software
   URL:=http://www.qca.qualcomm.com
   MAINTAINER:=Qualcomm Atheros
   TITLE:=QCA Wireless LAN Driver
-  DEPENDS:=@(PACKAGE_qca-wifi-fw-10.4-asic||PACKAGE_qca-wifi-fw-10.4-emu) \
-	  +libgcc +libc +wireless-tools +librt \
-	  @(!(PACKAGE_kmod-ath&&PACKAGE_kmod-mac80211))
+  DEPENDS:=+qca-wifi-fw +libgcc +libc +wireless-tools +librt \
+	@(!(PACKAGE_kmod-ath&&PACKAGE_kmod-mac80211))
   FILES:= $(strip $(QCAWLAN_MODULE_LIST))
   AUTOLOAD:=$(call AutoLoad,33,$(notdir $(basename $(strip $(QCAWLAN_MODULE_LIST)))))
+  PROVIDES:=kmod-qca-wifi
   MENU:=1
 endef
 
@@ -127,7 +126,7 @@ $(eval $(call RequireCommand,uuencode, \
 	Please install sharutils which provides uuencode required for build \
 ))
 
-define KernelPackage/$(PKG_NAME)/Description/Default
+define KernelPackage/qca-wifi/Description/Default
   This package contains a driver for QCA WLAN chipsets
   It also installs the QCA WLAN tools, such as:
   - wlanconfig
@@ -136,7 +135,7 @@ define KernelPackage/$(PKG_NAME)/Description/Default
   - ...
 endef
 
-define KernelPackage/$(PKG_NAME)/config/Default
+define KernelPackage/qca-wifi/config/Default
 $(call Package/$(PKG_NAME)/override_source_path,kmod-$(PKG_NAME)$(1))
 $(call Package/$(PKG_NAME)/override_version,kmod-$(PKG_NAME)$(1),$(PKG_SUPPORTED_VERSION))
 endef
@@ -234,7 +233,7 @@ define Build/Compile
 	    $(MAKEARCH) -C $(PKG_BUILD_DIR)/offload/os/linux/tools/athdiag)
 endef
 
-define KernelPackage/$(PKG_NAME)/install/Default
+define KernelPackage/qca-wifi/install/Default
 	$(INSTALL_DIR) $(1)/usr/sbin $(1)/usr/lib
 	$(CP) ./files/* $(1)/
 	[ ! -d files-$(PKG_BRANCH) ] || \
@@ -250,61 +249,61 @@ endef
 #########################################################
 
 # Default variant (Akronite only)
-define KernelPackage/$(PKG_NAME)-akronite-perf
-$(call KernelPackage/$(PKG_NAME)/Default)
+define KernelPackage/qca-wifi-akronite-perf
+$(call KernelPackage/qca-wifi/Default)
   VARIANT:=akronite-perf
   DEPENDS+=@TARGET_ipq806x +TARGET_ipq806x:kmod-qca-nss-drv
 endef
 
-define KernelPackage/$(PKG_NAME)-akronite-perf/Description
-$(call define KernelPackage/$(PKG_NAME)/Description/Default)
+define KernelPackage/qca-wifi-akronite-perf/Description
+$(call define KernelPackage/qca-wifi/Description/Default)
 endef
 
-define KernelPackage/$(PKG_NAME)-akronite-perf/config
-$(call KernelPackage/$(PKG_NAME)/config/Default,-akronite-perf)
+define KernelPackage/qca-wifi-akronite-perf/config
+$(call KernelPackage/qca-wifi/config/Default,-akronite-perf)
 endef
 
-define KernelPackage/$(PKG_NAME)-akronite-perf/install
-$(call KernelPackage/$(PKG_NAME)/install/Default,$(1))
+define KernelPackage/qca-wifi-akronite-perf/install
+$(call KernelPackage/qca-wifi/install/Default,$(1))
 endef
-$(eval $(call KernelPackage,$(PKG_NAME)-akronite-perf))
+$(eval $(call KernelPackage,qca-wifi-akronite-perf))
 
 # Emulation variant for ipq806x
-define KernelPackage/$(PKG_NAME)-akronite-perf-emu
-$(call KernelPackage/$(PKG_NAME)/Default)
+define KernelPackage/qca-wifi-akronite-perf-emu
+$(call KernelPackage/qca-wifi/Default)
   VARIANT:=akronite-perf-emu
   DEPENDS+=@TARGET_ipq806x +TARGET_ipq806x:kmod-qca-nss-drv
 endef
 
-define KernelPackage/$(PKG_NAME)-akronite-perf-emu/Description
-$(call define KernelPackage/$(PKG_NAME)/Description/Default)
+define KernelPackage/qca-wifi-akronite-perf-emu/Description
+$(call define KernelPackage/qca-wifi/Description/Default)
 endef
 
-define KernelPackage/$(PKG_NAME)-akronite-perf-emu/config
-$(call KernelPackage/$(PKG_NAME)/config/Default,-akronite-perf-emu)
+define KernelPackage/qca-wifi-akronite-perf-emu/config
+$(call KernelPackage/qca-wifi/config/Default,-akronite-perf-emu)
 endef
 
-define KernelPackage/$(PKG_NAME)-akronite-perf-emu/install
-$(call KernelPackage/$(PKG_NAME)/install/Default,$(1))
+define KernelPackage/qca-wifi-akronite-perf-emu/install
+$(call KernelPackage/qca-wifi/install/Default,$(1))
 endef
-$(eval $(call KernelPackage,$(PKG_NAME)-akronite-perf-emu))
+$(eval $(call KernelPackage,qca-wifi-akronite-perf-emu))
 
 # Perf variant
-define KernelPackage/$(PKG_NAME)-perf
-$(call KernelPackage/$(PKG_NAME)/Default)
+define KernelPackage/qca-wifi-perf
+$(call KernelPackage/qca-wifi/Default)
   VARIANT:=perf
   DEPENDS+=@TARGET_ar71xx
 endef
 
-define KernelPackage/$(PKG_NAME)-perf/Description
-$(call define KernelPackage/$(PKG_NAME)/Description/Default)
+define KernelPackage/qca-wifi-perf/Description
+$(call define KernelPackage/qca-wifi/Description/Default)
 endef
 
-define KernelPackage/$(PKG_NAME)-perf/config
-$(call KernelPackage/$(PKG_NAME)/config/Default,-perf)
+define KernelPackage/qca-wifi-perf/config
+$(call KernelPackage/qca-wifi/config/Default,-perf)
 endef
 
-define KernelPackage/$(PKG_NAME)-perf/install
-$(call KernelPackage/$(PKG_NAME)/install/Default,$(1))
+define KernelPackage/qca-wifi-perf/install
+$(call KernelPackage/qca-wifi/install/Default,$(1))
 endef
-$(eval $(call KernelPackage,$(PKG_NAME)-perf))
+$(eval $(call KernelPackage,qca-wifi-perf))

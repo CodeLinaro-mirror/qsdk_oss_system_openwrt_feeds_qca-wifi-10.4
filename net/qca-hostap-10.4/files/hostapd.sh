@@ -103,7 +103,7 @@ hostapd_set_bss_options() {
 		crypto="CCMP"
 		;;
 		*mixed*)
-		crypto="CCMP TKIP"
+		[ -z "$crypto" ] && crypto="CCMP TKIP"
 		;;
 	esac
 
@@ -464,6 +464,13 @@ hostapd_set_bss_options() {
 		append "$var" "r0kh=$ap2_macaddr $nasid2 $kh_key_hex" "$N"
 		append "$var" "r1kh=$ap2_macaddr $ap2_r1_key_holder $kh_key_hex" "$N"
 	fi
+
+	config_get_bool wnm_sleep_mode "$vif" wnm_sleep_mode
+	[ -n "$wnm_sleep_mode" ] && append "$var" "wnm_sleep_mode=$wnm_sleep_mode" "$N"
+
+	config_get_bool bss_transition "$vif" bss_transition
+	[ -n "$bss_transition" ] && append "$var" "bss_transition=$bss_transition" "$N"
+
 }
 
 hostapd_set_log_options() {

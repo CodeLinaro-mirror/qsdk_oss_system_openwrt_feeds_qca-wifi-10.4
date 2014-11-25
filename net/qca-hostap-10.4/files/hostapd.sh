@@ -546,7 +546,10 @@ $hostapd_cfg
 EOF
 	[ -z "${no_nconfig}" ] &&
 		echo ${hwmode:+hw_mode=${hwmode#11}} >> /var/run/hostapd-$ifname.conf
-	hostapd -P /var/run/wifi-$ifname.pid -B /var/run/hostapd-$ifname.conf
+
+	entropy_file=/var/run/entropy-$ifname.bin
+
+	hostapd -P /var/run/wifi-$ifname.pid -B /var/run/hostapd-$ifname.conf -e $entropy_file
 
 	if [ -n "$wps_possible" -a -n "$config_methods" ]; then
 		pid=/var/run/hostapd_cli-$ifname.pid

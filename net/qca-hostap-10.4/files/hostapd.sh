@@ -100,7 +100,7 @@ hostapd_set_bss_options() {
 		crypto="CCMP"
 		;;
 		*mixed*)
-		crypto="CCMP TKIP"
+		[ -z "$crypto" ] && crypto="CCMP TKIP"
 		;;
 	esac
 

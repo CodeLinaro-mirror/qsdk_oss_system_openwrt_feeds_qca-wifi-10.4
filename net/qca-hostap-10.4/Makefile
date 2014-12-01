@@ -7,7 +7,7 @@ PKG_NAME:=$(PKG)-10.4
 # This value is custom to this package
 # The first version will be used as a default and the other selectable
 # in the menuconfig
-PKG_VERSION:=10.4.303
+PKG_VERSION:=10.4.304
 PKG_RELEASE:=1
 
 PKG_SOURCE:=$(PKG)-$(PKG_VERSION).tar.bz2
@@ -102,8 +102,8 @@ endif
 
 
 define Package/$(PKG_NAME)/config
-$(call Package/$(PKG_NAME)/override_source_path,$(PKG))
-$(call Package/$(PKG_NAME)/override_version,$(PKG),$(PKG_SUPPORTED_VERSION))
+$(call Package/$(PKG_NAME)/override_source_path,$(PKG_NAME))
+$(call Package/$(PKG_NAME)/override_version,$(PKG_NAME),$(PKG_SUPPORTED_VERSION))
 endef
 
 define Build/Configure

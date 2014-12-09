@@ -158,10 +158,8 @@ hostapd_set_bss_options() {
 			[ -n "$acct_secret" ] && append "$var" "acct_server_shared_secret=$acct_secret" "$N"
 			config_get eap_reauth_period "$vif" eap_reauth_period
 			[ -n "$eap_reauth_period" ] && append "$var" "eap_reauth_period=$eap_reauth_period" "$N"
-			config_get nasid "$vif" nasid
 			config_get wep_key_len_broadcast "$vif" wep_key_len_broadcast
 			config_get wep_key_len_unicast "$vif" wep_key_len_unicast
-			append "$var" "nas_identifier=$nasid" "$N"
 			append "$var" "eapol_key_index_workaround=1" "$N"
 			append "$var" "ieee8021x=1" "$N"
 			[ -n "$wpa_group_rekey"  ] && append "$var" "wpa_group_rekey=$wpa_group_rekey" "$N"
@@ -218,8 +216,6 @@ hostapd_set_bss_options() {
 			[ -n "$eap_reauth_period" ] && append "$var" "eap_reauth_period=$eap_reauth_period" "$N"
 			config_get wep_rekey "$vif" wep_rekey 300
 
-			config_get nasid "$vif" nasid
-			append "$var" "nas_identifier=$nasid" "$N"
 			append "$var" "ieee8021x=1" "$N"
 			append "$var" "auth_server_shared_secret=$auth_secret" "$N"
 			append "$var" "wep_rekey_period=$wep_rekey" "$N"
@@ -242,6 +238,9 @@ hostapd_set_bss_options() {
 	[ -n "$crypto" ] && append "$var" "wpa_pairwise=$crypto" "$N"
 	[ -n "$wpa_group_rekey" ] && append "$var" "wpa_group_rekey=$wpa_group_rekey" "$N"
 	[ -n "$wpa_strict_rekey" ] && append "$var" "wpa_strict_rekey=$wpa_strict_rekey" "$N"
+
+	config_get nasid "$vif" nasid
+	[ -n "$nasid" ] && append "$var" "nas_identifier=$nasid" "$N"
 
 	config_get ssid "$vif" ssid
 	config_get bridge "$vif" bridge
@@ -454,7 +453,6 @@ hostapd_set_bss_options() {
 		config_get ft_over_ds "$vif" ft_over_ds
 		[ -n "$ft_over_ds" ] && append "$var" "ft_over_ds=$ft_over_ds" "$N"
 
-		config_get nasid "$vif" nasid
 		config_get nasid2 "$vif" nasid2
 		config_get ap_macaddr "$vif" ap_macaddr
 		config_get ap2_macaddr "$vif" ap2_macaddr

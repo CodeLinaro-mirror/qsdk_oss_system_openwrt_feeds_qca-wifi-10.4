@@ -4,21 +4,21 @@ include $(INCLUDE_DIR)/kernel.mk
 
 PKG:=qca-wifi
 PKG_NAME:=$(PKG)-10.4
-
-# This value is custom to this package
-# The first version will be used as a default and the other selectable
-# in the menuconfig
-PKG_VERSION:=10.4.305
+PKG_SOURCE_PROTO:=git
+PKG_SOURCE_URL:=ssh://qca-git01.qualcomm.com:29418/wifi/$(PKG_NAME).git
+PKG_BRANCH:=master
 PKG_RELEASE:=1
 
-PKG_BUILD_DIR:=$(KERNEL_BUILD_DIR)/$(PKG)-$(PKG_VERSION)-$(BUILD_VARIANT)/$(PKG)-$(PKG_VERSION)
-PKG_SOURCE:=$(PKG)-$(PKG_VERSION).tar.bz2
+include $(INCLUDE_DIR)/local-development.mk
+ifeq ($(DUMP)$(PKG_VERSION),)
+  PKG_REV:=$(shell git ls-remote $(PKG_SOURCE_URL) $(PKG_BRANCH) | cut -b -7)
+  PKG_VERSION:=g$(PKG_REV)
+endif
+
+PKG_BUILD_DIR:=$(KERNEL_BUILD_DIR)/$(PKG_NAME)-$(PKG_VERSION)-$(BUILD_VARIANT)/$(PKG_NAME)-$(PKG_VERSION)
 
 include $(INCLUDE_DIR)/package-version-override.mk
 include $(INCLUDE_DIR)/package.mk
-
-PKG_BRANCH:=$(basename $(PKG_VERSION))
-PKG_SOURCE_URL:=http://tritium.qca.qualcomm.com/software/$(PKG_BRANCH)/AP$(PKG_VERSION:999.999.0%=QCAMain%)/src/components
 
 # These two functions are used to define options based on WLAN config
 if_opt_set=       $(if $(filter $(1)=1,$(QCAWLAN_MAKEOPTS)),$(2),)
@@ -208,11 +208,15 @@ define qca-wifi_update_patches_version
 		ln -s patches-$(PKG_BRANCH) patches
 endef
 
+FWINCLUDES:= $(PKG_BUILD_DIR)/fwcommon
+FWPROTOCOL_SUPPORT:=$(PKG_BUILD_DIR)/fwprotocol/support
+FWPROTOCOL_TOOLS:=$(PKG_BUILD_DIR)/fwprotocol/tools
 define Build/Compile
 	@echo "Saving the driver configuration flags to $(PKG_BUILD_DIR)/lsdk_flags"
 	echo $(QCAWLAN_MAKEOPTS) | sed 's, ,\n,g' > $(PKG_BUILD_DIR)/lsdk_flags
 	mkdir -p $(PKG_BUILD_DIR)/root/usr/www/cgi-bin
 	mkdir -p $(PKG_BUILD_DIR)/root/sbin
+	cp -af $(FWINCLUDES)/* $(PKG_BUILD_DIR)/offload/include/
 	($(foreach var,$(strip $(QCAWLAN_MAKEOPTS)),export $(var);) \
 	    $(MAKE) -C $(PKG_BUILD_DIR)/hal/linux TARGET=$(HAL_TARGET))
 	($(foreach var,$(strip $(QCAWLAN_MAKEOPTS)),export $(var);) \
@@ -223,8 +227,8 @@ define Build/Compile
 	    $(MAKEARCH) -C $(PKG_BUILD_DIR)/os/linux/tools \
 	        INSTALL_ROOT=$(PKG_BUILD_DIR)/root ath_tools wlanconfig)
 	($(foreach var,$(strip $(QCAWLAN_MAKEOPTS)),export $(var);) \
-	    $(MAKEARCH) -C $(PKG_BUILD_DIR)/offload/wlan/halphy_tools/host/testcmd_tlv \
-	        -f makefile.linux WORKAREA=$(PKG_BUILD_DIR)/offload WLAN_TOP=$(PKG_BUILD_DIR))
+		$(MAKEARCH) -C $(PKG_BUILD_DIR)/halphy_tools/host/testcmd_tlv \
+		-f makefile.linux WLAN_TOP=$(PKG_BUILD_DIR))
 	($(foreach var,$(strip $(QCAWLAN_MAKEOPTS)),export $(var);) \
 	    $(MAKEARCH) -C $(PKG_BUILD_DIR)/offload/os/linux/tools/athdiag)
 endef
@@ -235,8 +239,8 @@ define KernelPackage/$(PKG_NAME)/install/Default
 	[ ! -d files-$(PKG_BRANCH) ] || \
 		$(CP) ./files-$(PKG_BRANCH)/* $(1)/
 	$(INSTALL_BIN) $(foreach tool,$(QCAWLAN_TOOL_LIST),$(PKG_BUILD_DIR)/os/linux/tools/$(tool)) $(1)/usr/sbin
-	$(INSTALL_BIN) $(PKG_BUILD_DIR)/offload/wlan/halphy_tools/host/testcmd_tlv/Linux/athtestcmd $(1)/usr/sbin
-	$(INSTALL_DATA) $(PKG_BUILD_DIR)/offload/wlan/halphy_tools/host/testcmd_tlv/Linux/*.so $(1)/usr/lib
+	$(INSTALL_BIN) $(PKG_BUILD_DIR)/halphy_tools/host/testcmd_tlv/Linux/athtestcmd $(1)/usr/sbin
+	$(INSTALL_DATA) $(PKG_BUILD_DIR)/halphy_tools/host/testcmd_tlv/Linux/*.so $(1)/usr/lib
 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/offload/os/linux/tools/athdiag/athdiag $(1)/usr/sbin
 endef
 

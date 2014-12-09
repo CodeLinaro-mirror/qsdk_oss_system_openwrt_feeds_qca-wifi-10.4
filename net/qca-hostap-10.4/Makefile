@@ -3,17 +3,17 @@ include $(TOPDIR)/rules.mk
 
 PKG:=qca-hostap
 PKG_NAME:=$(PKG)-10.4
-
-# This value is custom to this package
-# The first version will be used as a default and the other selectable
-# in the menuconfig
-PKG_VERSION:=10.4.305
+PKG_SOURCE_PROTO:=git
+PKG_SOURCE_URL:=ssh://qca-git01.qualcomm.com:29418/wifi/$(PKG_NAME).git
+PKG_BRANCH:=master
 PKG_RELEASE:=1
 
-PKG_SOURCE:=$(PKG)-$(PKG_VERSION).tar.bz2
+include $(INCLUDE_DIR)/local-development.mk
+ifeq ($(DUMP)$(PKG_VERSION),)
+  PKG_REV:=$(shell git ls-remote $(PKG_SOURCE_URL) $(PKG_BRANCH) | cut -b -7)
+  PKG_VERSION:=g$(PKG_REV)
+endif
 
-PKG_BRANCH:=$(basename $(PKG_VERSION))
-PKG_SOURCE_URL:=http://tritium.qca.qualcomm.com/software/$(PKG_BRANCH)/AP$(PKG_VERSION:999.999.0%=QCAMain%)/src/components
 PKG_BUILD_DEPENDS:=qca-wifi-10.4
 
 LOCAL_TYPE=$(strip \

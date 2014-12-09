@@ -422,6 +422,9 @@ enable_qcawifi() {
 	config_get_bool aldstats "$device" aldstats
 	[ -n "$aldstats" ] && iwpriv "$phy" aldstats "$aldstats"
 
+	config_get macaddr "$device" macaddr
+	[ -n "$macaddr" ] && iwpriv "$phy" setHwaddr "$macaddr"
+
 	config_get promisc "$device" promisc
 	[ -n "$promisc" ] && iwpriv "$phy" promisc $promisc
 

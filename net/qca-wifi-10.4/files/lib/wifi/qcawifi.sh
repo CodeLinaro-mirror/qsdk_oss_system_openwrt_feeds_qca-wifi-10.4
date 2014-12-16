@@ -768,9 +768,6 @@ enable_qcawifi() {
 		config_get cca_thresh "$vif" cca_thresh
 		[ -n "$cca_thresh" ] && iwpriv "$ifname" cca_thresh "$cca_thresh"
 
-		config_get set11NRates "$vif" set11NRates
-		[ -n "$set11NRates" ] && iwpriv "$ifname" set11NRates "$set11NRates"
-
 		config_get set11NRetries "$vif" set11NRetries
 		[ -n "$set11NRetries" ] && iwpriv "$ifname" set11NRetries "$set11NRetries"
 
@@ -1037,6 +1034,9 @@ enable_qcawifi() {
 		[ -n "$rawsim_debug" ] && iwpriv "$ifname" rawsim_debug "${rawsim_debug}"
 
 		ifconfig "$ifname" up
+
+		config_get set11NRates "$vif" set11NRates
+		[ -n "$set11NRates" ] && iwpriv "$ifname" set11NRates "$set11NRates"
 
 		#support nawds
 		config_get nawds_mode "$vif" nawds_mode

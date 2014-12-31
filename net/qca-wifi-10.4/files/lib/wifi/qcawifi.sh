@@ -502,6 +502,8 @@ enable_qcawifi() {
 			*ac:HT40-) hwmode=11ACVHT40MINUS;;
 			*ac:HT40) hwmode=11ACVHT40;;
 			*ac:HT80) hwmode=11ACVHT80;;
+			*ac:HT160) hwmode=11ACVHT160;;
+			*ac:HT80_80) hwmode=11ACVHT80_80;;
 			*ac:*) hwmode=11ACVHT80;;
 			*b:*) hwmode=11B;;
 			*bg:*) hwmode=11G;;
@@ -511,6 +513,9 @@ enable_qcawifi() {
 		esac
 		iwpriv "$ifname" mode "$hwmode"
 		[ $pureg -gt 0 ] && iwpriv "$ifname" pureg "$pureg"
+
+		config_get cfreq2 "$vif" cfreq2
+		[ -n "$cfreq2" -a "$htmode" = "HT80_80" ] && iwpriv "$ifname" cfreq2 "$cfreq2"
 
 		config_get puren "$vif" puren
 		[ -n "$puren" ] && iwpriv "$ifname" puren "$puren"
@@ -735,17 +740,8 @@ enable_qcawifi() {
 			;;
 		esac
 
-		# 256 QAM capability needs to be parsed first, since
-		# vhtmcs enables/disable rate indices 8, 9 for 2G
-		# only if vht_11ng is set or not
-		config_get_bool vht_11ng "$vif" vht_11ng
-		[ -n "$vht_11ng" ] && iwpriv "$ifname" vht_11ng "$vht_11ng"
-
 		config_get nss "$vif" nss
 		[ -n "$nss" ] && iwpriv "$ifname" nss "$nss"
-
-		config_get vhtmcs "$vif" vhtmcs
-		[ -n "$vhtmcs" ] && iwpriv "$ifname" vhtmcs "$vhtmcs"
 
 		config_get vht_mcsmap "$vif" vht_mcsmap
 		[ -n "$vht_mcsmap" ] && iwpriv "$ifname" vht_mcsmap "$vht_mcsmap"
@@ -1037,6 +1033,15 @@ enable_qcawifi() {
 
 		config_get set11NRates "$vif" set11NRates
 		[ -n "$set11NRates" ] && iwpriv "$ifname" set11NRates "$set11NRates"
+
+		# 256 QAM capability needs to be parsed first, since
+		# vhtmcs enables/disable rate indices 8, 9 for 2G
+		# only if vht_11ng is set or not
+		config_get_bool vht_11ng "$vif" vht_11ng
+		[ -n "$vht_11ng" ] && iwpriv "$ifname" vht_11ng "$vht_11ng"
+
+		config_get vhtmcs "$vif" vhtmcs
+		[ -n "$vhtmcs" ] && iwpriv "$ifname" vhtmcs "$vhtmcs"
 
 		#support nawds
 		config_get nawds_mode "$vif" nawds_mode

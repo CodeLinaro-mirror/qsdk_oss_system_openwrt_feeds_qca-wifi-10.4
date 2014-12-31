@@ -434,6 +434,8 @@ hostapd_set_bss_options() {
 		[ -n "$gas_frag_limit" ] && append "$var" "gas_frag_limit=$gas_frag_limit" "$N"
 		config_get gas_comeback_delay "$vif" gas_comeback_delay
 		[ -n "$gas_comeback_delay" ] && append "$var" "gas_comeback_delay=$gas_comeback_delay" "$N"
+		config_get hs20_deauth_req_timeout "$vif" hs20_deauth_req_timeout
+		[ -n "$hs20_deauth_req_timeout" ] && append "$var" "hs20_deauth_req_timeout=$hs20_deauth_req_timeout" "$N"
 
 	fi
 

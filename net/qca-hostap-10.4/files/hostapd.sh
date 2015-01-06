@@ -1,5 +1,5 @@
 #
-# Copyright (c) 2014, The Linux Foundation. All rights reserved.
+# Copyright (c) 2015, The Linux Foundation. All rights reserved.
 #
 #  Permission to use, copy, modify, and/or distribute this software for any
 #  purpose with or without fee is hereby granted, provided that the above
@@ -423,11 +423,6 @@ hostapd_set_bss_options() {
 		config_get anqp_3gpp_cell_net "$vif" anqp_3gpp_cell_net
 		[ -n "$anqp_3gpp_cell_net" ] && append "$var" "anqp_3gpp_cell_net=$anqp_3gpp_cell_net" "$N"
 
-		add_nai_realm() {
-			append "$var" "nai_realm=${1}" "$N"
-		}
-		config_list_foreach "$vif" nai_realm add_nai_realm
-
 		config_get qos_map_set "$vif" qos_map_set
 		[ -n "$qos_map_set" ] && append "$var" "qos_map_set=$qos_map_set" "$N"
 		config_get gas_frag_limit "$vif" gas_frag_limit
@@ -436,6 +431,45 @@ hostapd_set_bss_options() {
 		[ -n "$gas_comeback_delay" ] && append "$var" "gas_comeback_delay=$gas_comeback_delay" "$N"
 		config_get hs20_deauth_req_timeout "$vif" hs20_deauth_req_timeout
 		[ -n "$hs20_deauth_req_timeout" ] && append "$var" "hs20_deauth_req_timeout=$hs20_deauth_req_timeout" "$N"
+
+		add_nai_realm() {
+			append "$var" "nai_realm=${1}" "$N"
+		}
+		config_list_foreach "$vif" nai_realm add_nai_realm
+
+		add_hs20_icon() {
+			append "$var" "hs20_icon=${1}" "$N"
+		}
+		config_list_foreach "$vif" hs20_icon add_hs20_icon
+
+		config_get osu_ssid "$vif" osu_ssid
+		[ -n "$osu_ssid" ] && append "$var" "osu_ssid=$osu_ssid"
+
+		add_osu_server_uri() {
+			[ -n "${1}" ] && append "$var" "osu_server_uri=${1}" "$N"
+		}
+		config_list_foreach "$vif" osu_server_uri add_osu_server_uri
+
+		add_osu_friendly_name() {
+			append "$var" "osu_friendly_name=${1}" "$N"
+		}
+		config_list_foreach "$vif" osu_friendly_name add_osu_friendly_name
+
+		config_get osu_nai "$vif" osu_nai
+		[ -n "$osu_nai" ] && append "$var" "osu_nai=$osu_nai"
+
+		config_get osu_method_list "$vif" osu_method_list
+		[ -n "$osu_method_list" ] && append "$var" "osu_method_list=$osu_method_list"
+
+		add_osu_icon() {
+			append "$var" "osu_icon=${1}" "$N"
+		}
+		config_list_foreach "$vif" osu_icon add_osu_icon
+
+		add_osu_service_desc() {
+			append "$var" "osu_service_desc=${1}" "$N"
+		}
+		config_list_foreach "$vif" osu_service_desc add_osu_service_desc
 
 	fi
 

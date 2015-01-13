@@ -155,6 +155,9 @@ load_qcawifi() {
 	config_get ar900b_20_targ_clk qcawifi ar900b_20_targ_clk
 	[ -n "$ar900b_20_targ_clk" ] && append umac_args "ar900b_20_targ_clk=$ar900b_20_targ_clk"
 
+	config_get mu_mimo_config qcawifi mu_mimo_config
+	[ -n "$mu_mimo_config" ] && append umac_args "mu_mimo_config=$mu_mimo_config"
+
 	for mod in $(cat /etc/modules.d/33-qca-wifi*); do
 
 		case ${mod} in

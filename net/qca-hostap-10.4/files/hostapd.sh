@@ -443,7 +443,7 @@ hostapd_set_bss_options() {
 		config_list_foreach "$vif" hs20_icon add_hs20_icon
 
 		config_get osu_ssid "$vif" osu_ssid
-		[ -n "$osu_ssid" ] && append "$var" "osu_ssid=$osu_ssid"
+		[ -n "$osu_ssid" ] && append "$var" "osu_ssid=$osu_ssid" "$N"
 
 		add_osu_server_uri() {
 			[ -n "${1}" ] && append "$var" "osu_server_uri=${1}" "$N"
@@ -456,10 +456,10 @@ hostapd_set_bss_options() {
 		config_list_foreach "$vif" osu_friendly_name add_osu_friendly_name
 
 		config_get osu_nai "$vif" osu_nai
-		[ -n "$osu_nai" ] && append "$var" "osu_nai=$osu_nai"
+		[ -n "$osu_nai" ] && append "$var" "osu_nai=$osu_nai" "$N"
 
 		config_get osu_method_list "$vif" osu_method_list
-		[ -n "$osu_method_list" ] && append "$var" "osu_method_list=$osu_method_list"
+		[ -n "$osu_method_list" ] && append "$var" "osu_method_list=$osu_method_list" "$N"
 
 		add_osu_icon() {
 			append "$var" "osu_icon=${1}" "$N"
@@ -472,6 +472,9 @@ hostapd_set_bss_options() {
 		config_list_foreach "$vif" osu_service_desc add_osu_service_desc
 
 	fi
+
+	config_get osen "$vif" osen
+	[ -n "$osen" ] && append "$var" "osen=$osen" "$N"
 
 	if [ "$ieee80211r" -gt 0 ]
 	then

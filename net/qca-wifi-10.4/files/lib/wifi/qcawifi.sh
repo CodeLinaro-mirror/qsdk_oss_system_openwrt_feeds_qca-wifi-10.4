@@ -155,6 +155,9 @@ load_qcawifi() {
 	config_get ar900b_20_targ_clk qcawifi ar900b_20_targ_clk
 	[ -n "$ar900b_20_targ_clk" ] && append umac_args "ar900b_20_targ_clk=$ar900b_20_targ_clk"
 
+	config_get mu_mimo_config qcawifi mu_mimo_config
+	[ -n "$mu_mimo_config" ] && append umac_args "mu_mimo_config=$mu_mimo_config"
+
 	for mod in $(cat /etc/modules.d/33-qca-wifi*); do
 
 		case ${mod} in
@@ -1071,6 +1074,8 @@ enable_qcawifi() {
 		}
 		config_list_foreach "$vif" hmmc_add handle_hmmc_add
 
+		config_get osen "$vif" osen
+		[ -n "$osen" ] && iwpriv "$ifname" osen "$osen"
 
 		config_get_bool ap_isolation_enabled $device ap_isolation_enabled 0
 		config_get_bool isolate "$vif" isolate 0

@@ -157,6 +157,9 @@ load_qcawifi() {
 	config_get max_descs qcawifi max_descs
 	[ -n "$max_descs" ] && append umac_args "max_descs=$max_descs"
 
+	config_get qwrap_enable qcawifi qwrap_enable
+	[ -n "$qwrap_enable" ] && append umac_args "qwrap_enable=$qwrap_enable"
+
 	for mod in $(cat /etc/modules.d/33-qca-wifi*); do
 
 		case ${mod} in

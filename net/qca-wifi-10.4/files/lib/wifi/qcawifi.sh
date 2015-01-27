@@ -458,6 +458,9 @@ enable_qcawifi() {
 	config_get obss_rx_rssi_th "$device" obss_rx_rssi_th 35
 	[ -n "$obss_rx_rssi_th" ] && iwpriv "$phy" obss_rx_rssi_th "${obss_rx_rssi_th}"
 
+        config_get acs_txpwr_opt "$device" acs_txpwr_opt
+        [ -n "$acs_txpwr_opt" ] && iwpriv "$phy" acs_tcpwr_opt "${acs_txpwr_opt}"
+
 	for vif in $vifs; do
 		local start_hostapd= vif_txpower= nosbeacon= wlanaddr=""
 		config_get ifname "$vif" ifname

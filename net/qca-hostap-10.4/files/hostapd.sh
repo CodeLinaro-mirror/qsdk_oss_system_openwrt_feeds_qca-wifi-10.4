@@ -586,11 +586,19 @@ EOF
 
 	entropy_file=/var/run/entropy-$ifname.bin
 
-	hostapd -P /var/run/wifi-$ifname.pid -B /var/run/hostapd-$ifname.conf -e $entropy_file
+	# Run a single hostapd instance for all the radio's
+	# Enables WPS VAP TIE feature
+	config_get_bool wps_vap_tie_dbdc qcawifi wps_vap_tie_dbdc 0
 
-	if [ -n "$wps_possible" -a -n "$config_methods" ]; then
-		pid=/var/run/hostapd_cli-$ifname.pid
-		hostapd_cli -i $ifname -P $pid -a /lib/wifi/wps-hostapd-update-uci -p /var/run/hostapd-$device -B
+	if [ $wps_vap_tie_dbdc -ne 0 ]; then
+		echo -e "/var/run/hostapd-$ifname.conf \c\h" >> /tmp/hostapd_conf_filename
+	else
+		hostapd -P /var/run/wifi-$ifname.pid -B /var/run/hostapd-$ifname.conf -e $entropy_file
+
+			if [ -n "$wps_possible" -a -n "$config_methods" ]; then
+				pid=/var/run/hostapd_cli-$ifname.pid
+				hostapd_cli -i $ifname -P $pid -a /lib/wifi/wps-hostapd-update-uci -p /var/run/hostapd-$device -B
+			fi
 	fi
 
 }

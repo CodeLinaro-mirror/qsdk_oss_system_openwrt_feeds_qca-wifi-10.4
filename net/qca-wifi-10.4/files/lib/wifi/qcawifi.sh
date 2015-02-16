@@ -163,13 +163,23 @@ load_qcawifi() {
 	for mod in $(cat /etc/modules.d/33-qca-wifi*); do
 
 		case ${mod} in
-			umac) [ -d /sys/module/${mod} ] || insmod ${mod} ${umac_args};;
-			*) [ -d /sys/module/${mod} ] || insmod ${mod};;
+			umac) [ -d /sys/module/${mod} ] || { \
+				insmod ${mod} ${umac_args} || { \
+					unload_qcawifi
+					return 1
+				}
+			};;
+
+			*) [ -d /sys/module/${mod} ] || { \
+				insmod ${mod} || { \
+					unload_qcawifi
+					return 1
+				}
+			};;
 
 		esac
 	done
 }
-
 
 unload_qcawifi() {
 	for mod in $(cat /etc/modules.d/33-qca-wifi* | sed '1!G;h;$!d'); do
@@ -182,7 +192,7 @@ disable_qcawifi() {
 	local device="$1"
 	local parent
 
-	find_qcawifi_phy "$device" || return 0
+	find_qcawifi_phy "$device" || return 1
 	config_get phy "$device" phy
 
 	set_wifi_down "$device"
@@ -213,7 +223,7 @@ enable_qcawifi() {
 
 	load_qcawifi
 
-	find_qcawifi_phy "$device" || return 0
+	find_qcawifi_phy "$device" || return 1
 	config_get phy "$device" phy
 
 	# If the country parameter is number (either hex or decimal), we
@@ -1175,6 +1185,35 @@ enable_qcawifi() {
 	fi
 }
 
+qcawifi_start_hostapd_cli() {
+	local device=$1
+	local ifidx=0
+	local radioidx=${device#wifi}
+
+	config_get vifs $device vifs
+
+	for vif in $vifs; do
+		local config_methods vifname
+
+		config_get vifname "$vif" ifname
+
+		if [ -n $vifname ]; then
+			[ $ifidx -gt 0 ] && vifname="ath${radioidx}$ifidx" || vifname="ath${radioidx}"
+		fi
+
+		config_get_bool wps_pbc "$vif" wps_pbc 0
+		config_get config_methods "$vif" wps_config
+		[ "$wps_pbc" -gt 0 ] && append config_methods push_button
+
+		if [ -n "$config_methods" ]; then
+			pid=/var/run/hostapd_cli-$vifname.pid
+			hostapd_cli -i $vifname -P $pid -a /lib/wifi/wps-hostapd-update-uci -p /var/run/hostapd-$device -B
+		fi
+
+		ifidx=$(($ifidx + 1))
+	done
+}
+
 pre_qcawifi() {
 	local action=${1}
 
@@ -1182,6 +1221,13 @@ pre_qcawifi() {
 
 	case "${action}" in
 		disable)
+			config_get_bool wps_vap_tie_dbdc qcawifi wps_vap_tie_dbdc 0
+
+			if [ $wps_vap_tie_dbdc -ne 0 ]; then
+				kill "$(cat "/var/run/hostapd.pid")"
+				[ -f "/tmp/hostapd_conf_filename" ] &&
+					rm /tmp/hostapd_conf_filename
+			fi
 
 			eval "type qwrap_teardown" >/dev/null 2>&1 && qwrap_teardown
 			eval "type icm_teardown" >/dev/null 2>&1 && icm_teardown
@@ -1197,6 +1243,17 @@ post_qcawifi() {
 	case "${action}" in
 		enable)
 			local icm_enable qwrap_enable iso=""
+
+			# Run a single hostapd instance for all the radio's
+			# Enables WPS VAP TIE feature
+
+			config_get_bool wps_vap_tie_dbdc qcawifi wps_vap_tie_dbdc 0
+
+			if [ $wps_vap_tie_dbdc -ne 0 ]; then
+				hostapd_conf_file=$(cat "/tmp/hostapd_conf_filename")
+				hostapd -P /var/run/hostapd.pid $hostapd_conf_file -B
+				config_foreach qcawifi_start_hostapd_cli wifi-device
+			fi
 
 			config_get_bool icm_enable icm enable 0
 			[ ${icm_enable} -gt 0 ] && \
@@ -1223,7 +1280,7 @@ check_qcawifi_device() {
 	[ ${1%[0-9]} = "wifi" ] && config_set "$1" phy "$1"
 	config_get phy "$1" phy
 	[ -z "$phy" ] && {
-		find_qcawifi_phy "$1" >/dev/null || return 0
+		find_qcawifi_phy "$1" >/dev/null || return 1
 		config_get phy "$1" phy
 	}
 	[ "$phy" = "$dev" ] && found=1

@@ -23,6 +23,8 @@ hostapd_set_bss_options() {
 	local enc wep_rekey wpa_group_rekey wpa_strict_rekey wpa_pair_rekey wpa_master_rekey pid
 	local add_sha256_str ieee80211r_str enc_list
 
+	config_load wireless
+
 	config_get enc "$vif" encryption "none"
 	config_get wep_rekey        "$vif" wep_rekey        # 300
 	config_get wpa_group_rekey  "$vif" wpa_group_rekey  # 300

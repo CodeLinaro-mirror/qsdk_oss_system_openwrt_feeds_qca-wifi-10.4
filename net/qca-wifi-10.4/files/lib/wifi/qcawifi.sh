@@ -59,7 +59,7 @@ find_qcawifi_phy() {
 scan_qcawifi() {
 	local device="$1"
 	local wds
-	local adhoc sta ap monitor disabled
+	local adhoc sta ap monitor ap_monitor disabled
 
 	[ ${device%[0-9]} = "wifi" ] && config_set "$device" phy "$device"
 
@@ -78,7 +78,7 @@ scan_qcawifi() {
 		
 		config_get mode "$vif" mode
 		case "$mode" in
-			adhoc|sta|ap|monitor|wrap)
+			adhoc|sta|ap|monitor|wrap|ap_monitor)
 				append "$mode" "$vif"
 			;;
 			wds)
@@ -108,7 +108,7 @@ scan_qcawifi() {
 		*) echo "$device: Invalid mode combination in config"; return 1;;
 	esac
 
-	config_set "$device" vifs "${ap:+$ap }${wrap:+$wrap }${sta:+$sta }${adhoc:+$adhoc }${wds:+$wds }${monitor:+$monitor}"
+	config_set "$device" vifs "${ap:+$ap }${ap_monitor:+$ap_monitor }${wrap:+$wrap }${sta:+$sta }${adhoc:+$adhoc }${wds:+$wds }${monitor:+$monitor}"
 }
 
 
@@ -473,10 +473,14 @@ enable_qcawifi() {
 
 	for vif in $vifs; do
 		local start_hostapd= vif_txpower= nosbeacon= wlanaddr=""
+		local wlanmode
 		config_get ifname "$vif" ifname
 		config_get enc "$vif" encryption "none"
 		config_get eap_type "$vif" eap_type
 		config_get mode "$vif" mode
+		wlanmode=$mode
+
+		[ "$wlanmode" = "ap_monitor" ] && wlanmode="specialvap"
 
 		case "$mode" in
 			sta)
@@ -490,8 +494,8 @@ enable_qcawifi() {
 		esac
 
 		[ "$nosbeacon" = 1 ] || nosbeacon=""
-		[ -n "${DEBUG}" ] && echo wlanconfig "$ifname" create wlandev "$phy" wlanmode "$mode" ${wlanaddr:+wlanaddr "$wlanaddr"} ${nosbeacon:+nosbeacon}
-		ifname=$(/usr/sbin/wlanconfig "$ifname" create wlandev "$phy" wlanmode "$mode" ${wlanaddr:+wlanaddr "$wlanaddr"} ${nosbeacon:+nosbeacon})
+		[ -n "${DEBUG}" ] && echo wlanconfig "$ifname" create wlandev "$phy" wlanmode "$wlanmode" ${wlanaddr:+wlanaddr "$wlanaddr"} ${nosbeacon:+nosbeacon}
+		ifname=$(/usr/sbin/wlanconfig "$ifname" create wlandev "$phy" wlanmode "$wlanmode" ${wlanaddr:+wlanaddr "$wlanaddr"} ${nosbeacon:+nosbeacon})
 		[ $? -ne 0 ] && {
 			echo "enable_qcawifi($device): Failed to set up $mode vif $ifname" >&2
 			continue
@@ -1130,7 +1134,7 @@ enable_qcawifi() {
 		[ -z "$txpower" ] || iwconfig "$ifname" txpower "${txpower%%.*}"
 
 		case "$mode" in
-			ap|wrap)
+			ap|wrap|ap_monitor)
 
 
 				iwpriv "$ifname" ap_bridge "$((isolate^1))"

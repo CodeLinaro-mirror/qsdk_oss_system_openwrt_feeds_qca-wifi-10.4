@@ -814,7 +814,6 @@ enable_qcawifi() {
 		config_get txqueuelen "$vif" txqueuelen
 		[ -n "$txqueuelen" ] && ifconfig "$ifname" txqueuelen "$txqueuelen"
 
-                config_load network
                 net_cfg="$(find_net_config "$vif")"
 
                 config_get mtu $net_cfg mtu

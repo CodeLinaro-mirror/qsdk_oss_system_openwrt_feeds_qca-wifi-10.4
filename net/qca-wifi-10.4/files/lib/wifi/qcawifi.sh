@@ -1061,6 +1061,9 @@ enable_qcawifi() {
 		config_get_bool rawsim_debug "$vif" rawsim_debug
 		[ -n "$rawsim_debug" ] && iwpriv "$ifname" rawsim_debug "${rawsim_debug}"
 
+		config_get set_monrxfilter "$vif" set_monrxfilter
+		[ -n "$set_monrxfilter" ] && iwpriv "$ifname" set_monrxfilter "${set_monrxfilter}"
+
 		ifconfig "$ifname" up
 
 		config_get set11NRates "$vif" set11NRates

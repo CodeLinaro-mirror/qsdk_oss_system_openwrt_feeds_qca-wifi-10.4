@@ -9,6 +9,7 @@ START=
 SERVICE_PID_FILE=/var/run/ssid-steering.pid
 SERVICE_DAEMONIZE=1
 SERVICE_WRITE_PID=1
+SERVICE_PATH="/usr/sbin/ssidsteering"
 
 start () {
 	config_load ssid-steering
@@ -25,9 +26,12 @@ start () {
 	public=$public_vaps
 EOF
 
-	service_start /usr/sbin/ssidsteering -C /etc/config/ssid-steering.conf
+	service_start ${SERVICE_PATH} -C /etc/config/ssid-steering.conf
 }
 
 stop() {
 	service_stop /usr/sbin/ssidsteering
+
+	# Workaround, sometimes service_stop does not kill ssidsteering
+        start-stop-daemon -K -x ${SERVICE_PATH} -s SIGKILL > /dev/null
 }

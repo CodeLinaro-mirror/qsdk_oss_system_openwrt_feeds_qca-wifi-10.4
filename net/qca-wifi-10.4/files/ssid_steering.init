@@ -1,0 +1,33 @@
+#!/bin/sh /etc/rc.common
+#
+# Copyright (c) 2015 Qualcomm Atheros, Inc..
+#
+# All Rights Reserved.
+# Qualcomm Atheros Confidential and Proprietary.
+#
+START=
+SERVICE_PID_FILE=/var/run/ssid-steering.pid
+SERVICE_DAEMONIZE=1
+SERVICE_WRITE_PID=1
+
+start () {
+	config_load ssid-steering
+
+	local enable
+	config_get_bool enable global enable 0
+	[ "${enable}" -gt 0 ] || return
+
+	config_get private_vaps global private_vaps
+	config_get public_vaps global public_vaps
+
+	cat > /etc/config/ssid-steering.conf <<EOF
+	private=$private_vaps
+	public=$public_vaps
+EOF
+
+	service_start /usr/sbin/ssidsteering -C /etc/config/ssid-steering.conf
+}
+
+stop() {
+	service_stop /usr/sbin/ssidsteering
+}

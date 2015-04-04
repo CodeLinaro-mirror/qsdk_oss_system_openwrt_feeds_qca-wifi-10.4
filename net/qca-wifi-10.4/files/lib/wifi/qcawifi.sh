@@ -166,6 +166,9 @@ load_qcawifi() {
 	config_get enable_smart_antenna qcawifi enable_smart_antenna
 	[ -n "$enable_smart_antenna" ] && append umac_args "enable_smart_antenna=$enable_smart_antenna"
 
+	config_get otp_mod_param qcawifi otp_mod_param
+	[ -n "$otp_mod_param" ] && append umac_args "otp_mod_param=$otp_mod_param"
+
 	for mod in $(cat /etc/modules.d/33-qca-wifi*); do
 
 		case ${mod} in

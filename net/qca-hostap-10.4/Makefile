@@ -38,7 +38,7 @@ endef
 define Package/$(PKG_NAME)
   $(call Package/$(PKG_NAME)/Default)
   TITLE:=Hostap authenticator
-  DEPENDS:=kmod-qca-wifi-10.4 @(!(PACKAGE_hostapd))
+  DEPENDS:=kmod-qca-wifi-10.4 @(!(PACKAGE_hostapd)) +libnl-bf
   VARIANT:=default
 endef
 
@@ -60,7 +60,7 @@ endef
 define Package/qca-wpa-supplicant-10.4
   $(call Package/$(PKG_NAME)/Default)
   TITLE:=WPA Supplicant
-  DEPENDS:=kmod-qca-wifi-10.4 @(!(PACKAGE_wpa-supplicant))
+  DEPENDS:=kmod-qca-wifi-10.4 @(!(PACKAGE_wpa-supplicant)) +libopenssl +libnl-bf
   VARIANT:=supplicant-default
 endef
 
@@ -83,6 +83,7 @@ define Package/qca-wpa-cli-10.4
   $(call Package/$(PKG_NAME)/Default)
   DEPENDS:=@PACKAGE_qca-wpa-supplicant-10.4||PACKAGE_qca-wpa-supplicant-10.4-macsec +librt
   TITLE:=WPA Supplicant command line interface
+  VARIANT:=supplicant-default
 endef
 
 define Package/qca-wpa-cli-10.4/Description
@@ -128,7 +129,7 @@ define Build/RunMake
 	CFLAGS="$(TARGET_CPPFLAGS) $(TARGET_CFLAGS)" \
 	$(MAKE) -C $(PKG_BUILD_DIR)/$(1) \
 	$(TARGET_CONFIGURE_OPTS) \
-	LIBS="$(TARGET_LDFLAGS)" \
+	LDFLAGS="$(TARGET_LDFLAGS)" \
 	$(2)
 endef
 

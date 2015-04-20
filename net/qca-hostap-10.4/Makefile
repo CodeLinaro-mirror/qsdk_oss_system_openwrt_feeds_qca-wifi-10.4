@@ -83,7 +83,6 @@ define Package/qca-wpa-cli-10.4
   $(call Package/$(PKG_NAME)/Default)
   DEPENDS:=@PACKAGE_qca-wpa-supplicant-10.4||PACKAGE_qca-wpa-supplicant-10.4-macsec +librt
   TITLE:=WPA Supplicant command line interface
-  VARIANT:=supplicant-default
 endef
 
 define Package/qca-wpa-cli-10.4/Description
@@ -119,7 +118,12 @@ TARGET_CPPFLAGS += \
 	-I$(STAGING_DIR)/usr/include \
 	-I$(STAGING_DIR)/usr/include/qca-nss-macsec
 
+TARGET_LDFLAGS += \
+	-lnl-3 -lnl-genl-3
+
 ifneq ($(LOCAL_TYPE),hostap)
+    TARGET_LDFLAGS += \
+		-lssl -lcrypto
   ifeq ($(LOCAL_VARIANT),macsec)
     TARGET_LDFLAGS += -lfal -L$(STAGING_DIR)/usr/lib
   endif
@@ -129,7 +133,7 @@ define Build/RunMake
 	CFLAGS="$(TARGET_CPPFLAGS) $(TARGET_CFLAGS)" \
 	$(MAKE) -C $(PKG_BUILD_DIR)/$(1) \
 	$(TARGET_CONFIGURE_OPTS) \
-	LDFLAGS="$(TARGET_LDFLAGS)" \
+	LIBS="$(TARGET_LDFLAGS)" \
 	$(2)
 endef
 

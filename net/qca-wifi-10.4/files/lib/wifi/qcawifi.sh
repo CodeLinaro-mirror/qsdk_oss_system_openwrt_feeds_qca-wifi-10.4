@@ -163,6 +163,8 @@ load_qcawifi() {
 	config_get max_active_peers qcawifi max_active_peers
 	[ -n "$max_active_peers" ] && append umac_args "max_active_peers=$max_active_peers"
 
+	config_get enable_smart_antenna qcawifi enable_smart_antenna
+	[ -n "$enable_smart_antenna" ] && append umac_args "enable_smart_antenna=$enable_smart_antenna"
 
 	for mod in $(cat /etc/modules.d/33-qca-wifi*); do
 

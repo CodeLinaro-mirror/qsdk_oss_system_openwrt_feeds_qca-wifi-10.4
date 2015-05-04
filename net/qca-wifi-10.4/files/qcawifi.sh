@@ -160,6 +160,9 @@ load_qcawifi() {
 	config_get qwrap_enable qcawifi qwrap_enable
 	[ -n "$qwrap_enable" ] && append umac_args "qwrap_enable=$qwrap_enable"
 
+	config_get enable_smart_antenna qcawifi enable_smart_antenna
+	[ -n "$enable_smart_antenna" ] && append umac_args "enable_smart_antenna=$enable_smart_antenna"
+
 	for mod in $(cat /etc/modules.d/33-qca-wifi*); do
 
 		case ${mod} in

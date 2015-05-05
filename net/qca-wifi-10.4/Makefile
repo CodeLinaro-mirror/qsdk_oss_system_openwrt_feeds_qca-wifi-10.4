@@ -22,6 +22,9 @@ PKG_BUILD_DIR:=$(KERNEL_BUILD_DIR)/$(PKG_NAME)-$(PKG_VERSION)-$(BUILD_VARIANT)/$
 include $(INCLUDE_DIR)/package-version-override.mk
 include $(INCLUDE_DIR)/package.mk
 
+PKG_BUILD_DEPENDS:=qca-wifi-fw-10.4
+
+
 # These two functions are used to define options based on WLAN config
 if_opt_set=       $(if $(filter $(1)=1,$(QCAWLAN_MAKEOPTS)),$(2),)
 if_opt_clear=     $(if $(filter $(1)=0,$(QCAWLAN_MAKEOPTS)),$(2),)
@@ -212,27 +215,15 @@ define qca-wifi_update_patches_version
 		ln -s patches-$(PKG_BRANCH) patches
 endef
 
-PKG_CMN_NAME:=fw-common
-PKG_CMN_VERSION:=CNSS.BL.1.1-00053-S-1
-PKG_FW_CMN:=qca-wifi-fw-src-component-cmn-$(PKG_CMN_VERSION).tgz
-PKG_FW_SOURCE_URL:=http://tritium.qca.qualcomm.com/software/NBU/CNSS.BL.1.1/$(PKG_CMN_VERSION)/src
-
-define Download/fw-common
-  FILE:=$(PKG_FW_CMN)
-  VERSION:=$(PKG_CMN_VERSION)
-  URL:=$(PKG_FW_SOURCE_URL)
-endef
-
-$(eval $(call Download,fw-common))
-
 FWINCLUDES:= $(PKG_BUILD_DIR)/fwcommon
 FWPROTOCOL_SUPPORT:=$(PKG_BUILD_DIR)/fwprotocol/support
 FWPROTOCOL_TOOLS:=$(PKG_BUILD_DIR)/fwprotocol/tools
 define Build/Compile
 	@echo $(TOPDIR)
-	$(TAR) xzvf $(TOPDIR)/dl/$(PKG_FW_CMN) -C $(TOPDIR)/dl
 	mkdir -p  $(PKG_BUILD_DIR)/fwcommon
+	mkdir -p  $(PKG_BUILD_DIR)/halphy_tools
 	$(CP) $(TOPDIR)/dl/include/* $(PKG_BUILD_DIR)/fwcommon
+	$(CP) $(TOPDIR)/dl/wlan/halphy_tools/* $(PKG_BUILD_DIR)/halphy_tools
 	@echo "Saving the driver configuration flags to $(PKG_BUILD_DIR)/lsdk_flags"
 	echo $(QCAWLAN_MAKEOPTS) | sed 's, ,\n,g' > $(PKG_BUILD_DIR)/lsdk_flags
 	mkdir -p $(PKG_BUILD_DIR)/root/usr/www/cgi-bin

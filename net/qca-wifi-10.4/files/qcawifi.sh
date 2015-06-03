@@ -59,7 +59,7 @@ find_qcawifi_phy() {
 scan_qcawifi() {
 	local device="$1"
 	local wds
-	local adhoc sta ap monitor ap_monitor disabled
+	local adhoc sta ap monitor ap_monitor mesh disabled
 
 	[ ${device%[0-9]} = "wifi" ] && config_set "$device" phy "$device"
 
@@ -78,7 +78,7 @@ scan_qcawifi() {
 		
 		config_get mode "$vif" mode
 		case "$mode" in
-			adhoc|sta|ap|monitor|wrap|ap_monitor)
+			adhoc|sta|ap|monitor|wrap|ap_monitor|mesh)
 				append "$mode" "$vif"
 			;;
 			wds)
@@ -108,7 +108,7 @@ scan_qcawifi() {
 		*) echo "$device: Invalid mode combination in config"; return 1;;
 	esac
 
-	config_set "$device" vifs "${ap:+$ap }${ap_monitor:+$ap_monitor }${wrap:+$wrap }${sta:+$sta }${adhoc:+$adhoc }${wds:+$wds }${monitor:+$monitor}"
+	config_set "$device" vifs "${ap:+$ap }${ap_monitor:+$ap_monitor }${mesh:+$mesh }${wrap:+$wrap }${sta:+$sta }${adhoc:+$adhoc }${wds:+$wds }${monitor:+$monitor}"
 }
 
 
@@ -1139,7 +1139,7 @@ enable_qcawifi() {
 		[ -z "$txpower" ] || iwconfig "$ifname" txpower "${txpower%%.*}"
 
 		case "$mode" in
-			ap|wrap|ap_monitor)
+			ap|wrap|ap_monitor|mesh)
 
 
 				iwpriv "$ifname" ap_bridge "$((isolate^1))"

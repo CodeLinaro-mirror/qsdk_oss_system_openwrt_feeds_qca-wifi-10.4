@@ -119,7 +119,7 @@ TARGET_CPPFLAGS += \
 	-I$(STAGING_DIR)/usr/include/qca-nss-macsec
 
 TARGET_LDFLAGS += \
-	-lnl-3 -lnl-genl-3
+	-lnl-3 -lnl-genl-3 -lm
 
 ifneq ($(LOCAL_TYPE),hostap)
     TARGET_LDFLAGS += \

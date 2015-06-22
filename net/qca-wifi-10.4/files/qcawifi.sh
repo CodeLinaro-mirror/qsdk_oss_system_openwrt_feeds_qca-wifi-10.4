@@ -353,6 +353,9 @@ enable_qcawifi() {
 	config_get set_ch_144 "$device" set_ch_144
 	[ -n "$set_ch_144" ] && iwpriv "$phy" setCH144 "$set_ch_144"
 
+	config_get eppovrd_ch_144 "$device" eppovrd_ch_144
+	[ -n "$eppovrd_ch_144" ] && iwpriv "$phy" setCH144EppOvrd "$eppovrd_ch_144"
+
 	config_get_bool ani_enable "$device" ani_enable
 	[ -n "$ani_enable" ] && iwpriv "$phy" ani_enable "$ani_enable"
 

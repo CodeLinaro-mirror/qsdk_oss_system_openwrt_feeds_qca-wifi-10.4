@@ -237,7 +237,16 @@ endef
 
 define KernelPackage/$(PKG_NAME)/install/Default
 	$(INSTALL_DIR) $(1)/usr/sbin $(1)/usr/lib
-	$(CP) ./files/* $(1)/
+	$(INSTALL_DIR) $(1)/lib/wifi
+	$(INSTALL_DIR) $(1)/lib/sbin
+	$(INSTALL_DIR) $(1)/sbin
+
+	$(INSTALL_DATA) ./files/qcawifi.sh $(1)/lib/wifi
+	$(INSTALL_DATA) ./files/qcawifi_countrycode.txt $(1)/lib/wifi
+
+	$(INSTALL_BIN) ./files/wifi_try $(1)/usr/sbin/
+	$(INSTALL_BIN) ./files/wifi_try $(1)/lib/sbin/
+
 	[ ! -d files-$(PKG_BRANCH) ] || \
 		$(CP) ./files-$(PKG_BRANCH)/* $(1)/
 	$(INSTALL_BIN) $(foreach tool,$(QCAWLAN_TOOL_LIST),$(PKG_BUILD_DIR)/os/linux/tools/$(tool)) $(1)/usr/sbin

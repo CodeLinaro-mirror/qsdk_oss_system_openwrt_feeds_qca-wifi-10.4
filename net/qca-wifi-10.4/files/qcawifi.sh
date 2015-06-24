@@ -1194,6 +1194,7 @@ pre_qcawifi() {
 			eval "type icm_teardown" >/dev/null 2>&1 && icm_teardown
 			eval "type wpc_teardown" >/dev/null 2>&1 && wpc_teardown
 			[ ! -f /etc/init.d/lbd ] || /etc/init.d/lbd stop
+			[ ! -f /etc/init.d/ssid_steering ] || /etc/init.d/ssid_steering stop
 		;;
 	esac
 }
@@ -1222,6 +1223,7 @@ post_qcawifi() {
 			# The init script will check whether lbd is actually
 			# enabled
 			[ ! -f /etc/init.d/lbd ] || /etc/init.d/lbd start
+			[ ! -f /etc/init.d/ssid_steering ] || /etc/init.d/ssid_steering start
 		;;
 	esac
 }

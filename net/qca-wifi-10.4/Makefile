@@ -251,12 +251,17 @@ define KernelPackage/$(PKG_NAME)/install/Default
 	$(INSTALL_DIR) $(1)/lib/wifi
 	$(INSTALL_DIR) $(1)/lib/sbin
 	$(INSTALL_DIR) $(1)/sbin
+	$(INSTALL_DIR) $(1)/etc/config
+	$(INSTALL_DIR) $(1)/etc/init.d
 
 	$(INSTALL_DATA) ./files/qcawifi.sh $(1)/lib/wifi
 	$(INSTALL_DATA) ./files/qcawifi_countrycode.txt $(1)/lib/wifi
 
 	$(INSTALL_BIN) ./files/wifi_try $(1)/usr/sbin/
 	$(INSTALL_BIN) ./files/wifi_try $(1)/lib/sbin/
+
+	$(INSTALL_CONF) ./files/ssid-steering.config $(1)/etc/config/ssid-steering
+	$(INSTALL_BIN) ./files/ssid_steering.init $(1)/etc/init.d/ssid_steering
 
 	[ ! -d files-$(PKG_BRANCH) ] || \
 		$(CP) ./files-$(PKG_BRANCH)/* $(1)/

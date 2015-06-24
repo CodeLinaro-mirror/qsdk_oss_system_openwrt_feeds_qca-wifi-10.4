@@ -41,5 +41,5 @@ stop() {
 	service_stop /usr/sbin/ssidsteering
 
 	# Workaround, sometimes service_stop does not kill ssidsteering
-        start-stop-daemon -K -x ${SERVICE_PATH} -s SIGKILL > /dev/null
+        start-stop-daemon -K -x ${SERVICE_PATH} -s SIGTERM > /dev/null
 }

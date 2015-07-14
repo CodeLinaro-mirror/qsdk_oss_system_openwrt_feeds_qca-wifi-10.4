@@ -75,7 +75,7 @@ scan_qcawifi() {
 		[ $ifidx -gt 0 ] && vifname="ath${radioidx}$ifidx" || vifname="ath${radioidx}"
 
 		config_set "$vif" ifname $vifname
-		
+
 		config_get mode "$vif" mode
 		case "$mode" in
 			adhoc|sta|ap|monitor|wrap|ap_monitor)
@@ -168,6 +168,9 @@ load_qcawifi() {
 
 	config_get enable_smart_antenna qcawifi enable_smart_antenna
 	[ -n "$enable_smart_antenna" ] && append umac_args "enable_smart_antenna=$enable_smart_antenna"
+
+	config_get nss_wifi_olcfg qcawifi nss_wifi_olcfg
+	[ -n "$nss_wifi_olcfg" ] && append umac_args "nss_wifi_olcfg=$nss_wifi_olcfg"
 
 	for mod in $(cat /etc/modules.d/33-qca-wifi*); do
 
@@ -366,6 +369,9 @@ enable_qcawifi() {
 	config_get set_ch_144 "$device" set_ch_144
 	[ -n "$set_ch_144" ] && iwpriv "$phy" setCH144 "$set_ch_144"
 
+	config_get eppovrd_ch_144 "$device" eppovrd_ch_144
+	[ -n "$eppovrd_ch_144" ] && iwpriv "$phy" setCH144EppOvrd "$eppovrd_ch_144"
+
 	config_get_bool ani_enable "$device" ani_enable
 	[ -n "$ani_enable" ] && iwpriv "$phy" ani_enable "$ani_enable"
 
@@ -490,6 +496,9 @@ enable_qcawifi() {
 	config_get obss_long_slot "$device" obss_long_slot
 	[ -n "$obss_long_slot" ] && iwpriv "$phy" obss_long_slot "${obss_long_slot}"
 
+	config_get staDFSEnable "$device" staDFSEnable
+	[ -n "$staDFSEnable" ] && iwpriv "$phy" staDFSEnable "${staDFSEnable}"
+
 	for vif in $vifs; do
 		local start_hostapd= vif_txpower= nosbeacon= wlanaddr=""
 		local wlanmode
@@ -561,7 +570,7 @@ enable_qcawifi() {
 		config_get puren "$vif" puren
 		[ -n "$puren" ] && iwpriv "$ifname" puren "$puren"
 
-		iwconfig "$ifname" channel "$channel" >/dev/null 2>/dev/null 
+		iwconfig "$ifname" channel "$channel" >/dev/null 2>/dev/null
 
 		config_get_bool hidden "$vif" hidden 0
 		iwpriv "$ifname" hide_ssid "$hidden"
@@ -630,7 +639,7 @@ enable_qcawifi() {
 		case "$mode" in
 			sta|adhoc)
 				config_get addr "$vif" bssid
-				[ -z "$addr" ] || { 
+				[ -z "$addr" ] || {
 					iwconfig "$ifname" ap "$addr"
 				}
 			;;
@@ -1085,51 +1094,6 @@ enable_qcawifi() {
 		config_get athnewind "$vif" athnewind
 		[ -n "$athnewind" ] && iwpriv "$ifname" athnewind "$athnewind"
 
-		ifconfig "$ifname" up
-
-		config_get set11NRates "$vif" set11NRates
-		[ -n "$set11NRates" ] && iwpriv "$ifname" set11NRates "$set11NRates"
-
-		# 256 QAM capability needs to be parsed first, since
-		# vhtmcs enables/disable rate indices 8, 9 for 2G
-		# only if vht_11ng is set or not
-		config_get_bool vht_11ng "$vif" vht_11ng
-		[ -n "$vht_11ng" ] && iwpriv "$ifname" vht_11ng "$vht_11ng"
-
-		config_get vhtmcs "$vif" vhtmcs
-		[ -n "$vhtmcs" ] && iwpriv "$ifname" vhtmcs "$vhtmcs"
-
-		#support nawds
-		config_get nawds_mode "$vif" nawds_mode
-		[ -n "$nawds_mode" ] && wlanconfig "$ifname" nawds mode "${nawds_mode}"
-
-		handle_nawds() {
-			local value="$1"
-			[ -n "$value" ] && wlanconfig "$ifname" nawds add-repeater $value
-		}
-		config_list_foreach "$vif" nawds_add_repeater handle_nawds
-
-		handle_hmwds() {
-			local value="$1"
-			[ -n "$value" ] && wlanconfig "$ifname" hmwds add_addr $value
-		}
-		config_list_foreach "$vif" hmwds_add_addr handle_hmwds
-
-		config_get nawds_override "$vif" nawds_override
-		[ -n "$nawds_override" ] && wlanconfig "$ifname" nawds override "${nawds_override}"
-
-		config_get nawds_defcaps "$vif" nawds_defcaps
-		[ -n "$nawds_defcaps" ] && wlanconfig "$ifname" nawds defcaps "${nawds_defcaps}"
-
-		handle_hmmc_add() {
-			local value="$1"
-			[ -n "$value" ] && wlanconfig "$ifname" hmmc add $value
-		}
-		config_list_foreach "$vif" hmmc_add handle_hmmc_add
-
-		config_get osen "$vif" osen
-		[ -n "$osen" ] && iwpriv "$ifname" osen "$osen"
-
 		config_get_bool ap_isolation_enabled $device ap_isolation_enabled 0
 		config_get_bool isolate "$vif" isolate 0
 
@@ -1142,20 +1106,7 @@ enable_qcawifi() {
 		[ -z "$net_cfg" -o "$isolate" = 1 -a "$mode" = "wrap" ] || {
 			bridge="$(bridge_interface "$net_cfg")"
 			config_set "$vif" bridge "$bridge"
-			start_net "$ifname" "$net_cfg"
 		}
-
-		set_wifi_up "$vif" "$ifname"
-
-		# TXPower settings only work if device is up already
-		# while atheros hardware theoretically is capable of per-vif (even per-packet) txpower
-		# adjustment it does not work with the current atheros hal/madwifi driver
-
-		config_get vif_txpower "$vif" txpower
-		# use vif_txpower (from wifi-iface) instead of txpower (from wifi-device) if
-		# the latter doesn't exist
-		txpower="${txpower:-$vif_txpower}"
-		[ -z "$txpower" ] || iwconfig "$ifname" txpower "${txpower%%.*}"
 
 		case "$mode" in
 			ap|wrap|ap_monitor)
@@ -1205,6 +1156,67 @@ enable_qcawifi() {
 					}
 				fi
 		esac
+
+		[ -z "$bridge" -o "$isolate" = 1 -a "$mode" = "wrap" ] || {
+			start_net "$ifname" "$net_cfg"
+		}
+
+		set_wifi_up "$vif" "$ifname"
+
+		config_get set11NRates "$vif" set11NRates
+		[ -n "$set11NRates" ] && iwpriv "$ifname" set11NRates "$set11NRates"
+
+		# 256 QAM capability needs to be parsed first, since
+		# vhtmcs enables/disable rate indices 8, 9 for 2G
+		# only if vht_11ng is set or not
+		config_get_bool vht_11ng "$vif" vht_11ng
+		[ -n "$vht_11ng" ] && iwpriv "$ifname" vht_11ng "$vht_11ng"
+
+		config_get vhtmcs "$vif" vhtmcs
+		[ -n "$vhtmcs" ] && iwpriv "$ifname" vhtmcs "$vhtmcs"
+
+		#support nawds
+		config_get nawds_mode "$vif" nawds_mode
+		[ -n "$nawds_mode" ] && wlanconfig "$ifname" nawds mode "${nawds_mode}"
+
+		handle_nawds() {
+			local value="$1"
+			[ -n "$value" ] && wlanconfig "$ifname" nawds add-repeater $value
+		}
+		config_list_foreach "$vif" nawds_add_repeater handle_nawds
+
+		handle_hmwds() {
+			local value="$1"
+			[ -n "$value" ] && wlanconfig "$ifname" hmwds add_addr $value
+		}
+		config_list_foreach "$vif" hmwds_add_addr handle_hmwds
+
+		config_get nawds_override "$vif" nawds_override
+		[ -n "$nawds_override" ] && wlanconfig "$ifname" nawds override "${nawds_override}"
+
+		config_get nawds_defcaps "$vif" nawds_defcaps
+		[ -n "$nawds_defcaps" ] && wlanconfig "$ifname" nawds defcaps "${nawds_defcaps}"
+
+		handle_hmmc_add() {
+			local value="$1"
+			[ -n "$value" ] && wlanconfig "$ifname" hmmc add $value
+		}
+		config_list_foreach "$vif" hmmc_add handle_hmmc_add
+
+		config_get osen "$vif" osen
+		[ -n "$osen" ] && iwpriv "$ifname" osen "$osen"
+
+		# TXPower settings only work if device is up already
+		# while atheros hardware theoretically is capable of per-vif (even per-packet) txpower
+		# adjustment it does not work with the current atheros hal/madwifi driver
+
+		config_get vif_txpower "$vif" txpower
+		# use vif_txpower (from wifi-iface) instead of txpower (from wifi-device) if
+		# the latter doesn't exist
+		txpower="${txpower:-$vif_txpower}"
+		[ -z "$txpower" ] || iwconfig "$ifname" txpower "${txpower%%.*}"
+
+
 	done
 
 	if [ -f "/lib/update_smp_affinity.sh" ]; then

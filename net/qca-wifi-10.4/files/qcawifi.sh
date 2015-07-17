@@ -1079,6 +1079,9 @@ enable_qcawifi() {
 		config_get athnewind "$vif" athnewind
 		[ -n "$athnewind" ] && iwpriv "$ifname" athnewind "$athnewind"
 
+		config_get osen "$vif" osen
+		[ -n "$osen" ] && iwpriv "$ifname" osen "$osen"
+
 		config_get_bool ap_isolation_enabled $device ap_isolation_enabled 0
 		config_get_bool isolate "$vif" isolate 0
 
@@ -1187,9 +1190,6 @@ enable_qcawifi() {
 			[ -n "$value" ] && wlanconfig "$ifname" hmmc add $value
 		}
 		config_list_foreach "$vif" hmmc_add handle_hmmc_add
-
-		config_get osen "$vif" osen
-		[ -n "$osen" ] && iwpriv "$ifname" osen "$osen"
 
 		# TXPower settings only work if device is up already
 		# while atheros hardware theoretically is capable of per-vif (even per-packet) txpower

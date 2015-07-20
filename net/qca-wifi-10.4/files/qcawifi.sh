@@ -211,12 +211,23 @@ load_qcawifi() {
 	done
 }
 
-unload_qcawifi() {
-	for mod in $(cat /etc/modules.d/33-qca-wifi* | sed '1!G;h;$!d'); do
-		[ -d /sys/module/${mod} ] && rmmod ${mod}
-	done
+
+check_error() {
+        local max_retries=12
+
+        while [[ $(( -- max_retries )) -gt 0 ]] && ! rmmod $1
+        do
+                sleep 1
+        done
+        return $max_retries;
 }
 
+unload_qcawifi() {
+
+        for mod in $(cat /etc/modules.d/33-qca-wifi* | sed '1!G;h;$!d'); do
+            [ -d /sys/module/${mod} ] && ! rmmod ${mod} && check_error "${mod}" && break
+        done
+}
 
 disable_qcawifi() {
 	local device="$1"

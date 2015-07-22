@@ -61,6 +61,10 @@ case "$CMD" in
 
 		uci set wireless.${section}.ssid="$ssid"
 		uci commit
+		if [ -r /var/run/wifi-wps-enhc-extn.pid ]; then
+			echo $IFNAME > /var/run/wifi-wps-enhc-extn.done
+			kill -SIGUSR1 "$(cat "/var/run/wifi-wps-enhc-extn.pid")"
+		fi
 		kill "$(cat "/var/run/hostapd-cli-$IFNAME.pid")"
 		#post hotplug event to whom take care of
 		env -i ACTION="wps-configured" INTERFACE=$IFNAME /sbin/hotplug-call iface
@@ -68,6 +72,14 @@ case "$CMD" in
 	WPS-TIMEOUT)
 		kill "$(cat "/var/run/hostapd-cli-$IFNAME.pid")"
 		env -i ACTION="wps-timeout" INTERFACE=$IFNAME /sbin/hotplug-call iface
+		;;
+	WPS-SUCCESS)
+		if [ -r /var/run/wifi-wps-enhc-extn.pid ]; then
+			echo $IFNAME > /var/run/wifi-wps-enhc-extn.done
+			kill -SIGUSR1 "$(cat "/var/run/wifi-wps-enhc-extn.pid")"
+		fi
+		kill "$(cat "/var/run/hostapd-cli-$IFNAME.pid")"
+		env -i ACTION="wps-success" INTERFACE=$IFNAME /sbin/hotplug-call iface
 		;;
 	DISCONNECTED)
 		kill "$(cat "/var/run/hostapd_cli-$IFNAME.pid")"

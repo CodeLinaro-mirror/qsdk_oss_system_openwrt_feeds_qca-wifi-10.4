@@ -199,6 +199,8 @@ ifneq ($(LOCAL_TYPE),supplicant)
 	$(INSTALL_DIR) $(1)/usr/sbin $(1)/etc/hotplug.d/button
 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/hostapd/hostapd_cli $(1)/usr/sbin/
 	$(INSTALL_DATA) ./files/wps-hotplug.sh $(1)/etc/hotplug.d/button/50-wps
+	$(INSTALL_DATA) ./files/wps-extender-hotplug.sh \
+			$(1)/etc/hotplug.d/button/54-wps-extender
 	$(INSTALL_DATA) ./files/wps-reset-hotplug.sh $(1)/etc/hotplug.d/button/51-wps-reset
 
 	$(INSTALL_DIR) $(1)/lib/wifi

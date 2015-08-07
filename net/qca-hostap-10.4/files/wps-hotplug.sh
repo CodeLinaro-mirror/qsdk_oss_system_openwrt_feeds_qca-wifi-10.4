@@ -15,6 +15,7 @@
 #
 
 if [ "$ACTION" = "pressed" -a "$BUTTON" = "wps" ]; then
+	[ -r /var/run/wifi-wps-enhc-extn.conf ] && exit 0
 	echo "" > /dev/console
 	echo "WPS PUSH BUTTON EVENT DETECTED" > /dev/console
 	for dir in /var/run/hostapd-*; do

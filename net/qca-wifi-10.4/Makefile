@@ -28,10 +28,12 @@ FW_hw4_asic:=PACKAGE_qca-wifi-fw-hw4-10.4-asic
 FW_hw4_emu_bb:=PACKAGE_qca-wifi-fw-hw4-10.4-emu_bb
 FW_hw4_emu_m2m:=PACKAGE_qca-wifi-fw-hw4-10.4-emu_m2m
 FW_hw5_asic:=PACKAGE_qca-wifi-fw-hw5-10.4-asic
+FW_hw6_asic:=PACKAGE_qca-wifi-fw-hw6-10.4-asic
 FW_hw5_emu_bb:=PACKAGE_qca-wifi-fw-hw5-10.4-emu_bb
 FW_hw5_emu_m2m:=PACKAGE_qca-wifi-fw-hw5-10.4-emu_m2m
+FW_hw7_asic:=PACKAGE_qca-wifi-fw-hw7-10.4-asic
 
-FW_10_4:=$(FW_hw2_asic)||$(FW_hw3_asic)||$(FW_hw4_emu_bb)||$(FW_hw4_emu_m2m)||$(FW_hw4_asic)||$(FW_hw5_asic)||$(FW_hw5_emu_bb)||$(FW_hw5_emu_m2m)
+FW_10_4:=$(FW_hw2_asic)||$(FW_hw3_asic)||$(FW_hw4_emu_bb)||$(FW_hw4_emu_m2m)||$(FW_hw4_asic)||$(FW_hw5_asic)||$(FW_hw6_asic)||$(FW_hw5_emu_bb)||$(FW_hw5_emu_m2m)||$(FW_hw7_asic)
 
 # These two functions are used to define options based on WLAN config
 if_opt_set=       $(if $(filter $(1)=1,$(QCAWLAN_MAKEOPTS)),$(2),)
@@ -203,7 +205,7 @@ endef
 ################# BUILD/INSTALL RULES ###################
 #########################################################
 
-QCAWLAN_TOOL_LIST:= 80211stats athstats athstatsclr apstats pktlogconf pktlogdump wifitool wlanconfig thermaltool
+QCAWLAN_TOOL_LIST:= 80211stats athstats athstatsclr apstats pktlogconf pktlogdump wifitool wlanconfig thermaltool wps_enhc
 QCAWLAN_TOOL_LIST+= $(call if_opt_set, ATH_SUPPORT_DFS, radartool)
 QCAWLAN_TOOL_LIST+= $(call if_opt_set, ATH_SUPPORT_SPECTRAL, spectraltool)
 QCAWLAN_TOOL_LIST+= $(call if_opt_set, ASSOC_DENIAL_NOTIFY, assocdenialnotify)

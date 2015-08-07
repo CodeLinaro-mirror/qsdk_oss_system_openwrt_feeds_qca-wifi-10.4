@@ -59,7 +59,7 @@ find_qcawifi_phy() {
 scan_qcawifi() {
 	local device="$1"
 	local wds
-	local adhoc sta ap monitor ap_monitor disabled
+	local adhoc sta ap monitor ap_monitor ap_smart_monitor mesh disabled
 
 	[ ${device%[0-9]} = "wifi" ] && config_set "$device" phy "$device"
 
@@ -78,7 +78,7 @@ scan_qcawifi() {
 
 		config_get mode "$vif" mode
 		case "$mode" in
-			adhoc|sta|ap|monitor|wrap|ap_monitor)
+			adhoc|sta|ap|monitor|wrap|ap_monitor|ap_smart_monitor|mesh)
 				append "$mode" "$vif"
 			;;
 			wds)
@@ -108,12 +108,13 @@ scan_qcawifi() {
 		*) echo "$device: Invalid mode combination in config"; return 1;;
 	esac
 
-	config_set "$device" vifs "${ap:+$ap }${ap_monitor:+$ap_monitor }${wrap:+$wrap }${sta:+$sta }${adhoc:+$adhoc }${wds:+$wds }${monitor:+$monitor}"
+	config_set "$device" vifs "${ap:+$ap }${ap_monitor:+$ap_monitor }${mesh:+$mesh }${ap_smart_monitor:+$ap_smart_monitor }${wrap:+$wrap }${sta:+$sta }${adhoc:+$adhoc }${wds:+$wds }${monitor:+$monitor}"
 }
 
 
 load_qcawifi() {
 	local umac_args
+	local adf_args
 
 	config_get_bool testmode qcawifi testmode
 	[ -n "$testmode" ] && append umac_args "testmode=$testmode"
@@ -172,18 +173,22 @@ load_qcawifi() {
 	config_get nss_wifi_olcfg qcawifi nss_wifi_olcfg
 	[ -n "$nss_wifi_olcfg" ] && append umac_args "nss_wifi_olcfg=$nss_wifi_olcfg"
 
+	config_get prealloc_disabled qcawifi prealloc_disabled
+	[ -n "$prealloc_disabled" ] && append adf_args "prealloc_disabled=$prealloc_disabled"
+
 	for mod in $(cat /etc/modules.d/33-qca-wifi*); do
 
 		case ${mod} in
 			umac) [ -d /sys/module/${mod} ] || { \
 
-				# Read the caldata to before loading umac
-				if [ -f "/lib/read_caldata_to_fs.sh" ]; then
-					. /lib/read_caldata_to_fs.sh
-					read_caldata_to_filesystem
-				fi
-
 				insmod ${mod} ${umac_args} || { \
+					unload_qcawifi
+					return 1
+				}
+			};;
+
+			adf) [ -d /sys/module/${mod} ] || { \
+				insmod ${mod} ${adf_args} || { \
 					unload_qcawifi
 					return 1
 				}
@@ -200,12 +205,23 @@ load_qcawifi() {
 	done
 }
 
-unload_qcawifi() {
-	for mod in $(cat /etc/modules.d/33-qca-wifi* | sed '1!G;h;$!d'); do
-		[ -d /sys/module/${mod} ] && rmmod ${mod}
-	done
+
+check_error() {
+        local max_retries=12
+
+        while [[ $(( -- max_retries )) -gt 0 ]] && ! rmmod $1
+        do
+                sleep 1
+        done
+        return $max_retries;
 }
 
+unload_qcawifi() {
+
+        for mod in $(cat /etc/modules.d/33-qca-wifi* | sed '1!G;h;$!d'); do
+            [ -d /sys/module/${mod} ] && ! rmmod ${mod} && check_error "${mod}" && break
+        done
+}
 
 disable_qcawifi() {
 	local device="$1"
@@ -509,6 +525,7 @@ enable_qcawifi() {
 		wlanmode=$mode
 
 		[ "$wlanmode" = "ap_monitor" ] && wlanmode="specialvap"
+		[ "$wlanmode" = "ap_smart_monitor" ] && wlanmode="smart_monitor"
 
 		case "$mode" in
 			sta)
@@ -1091,8 +1108,14 @@ enable_qcawifi() {
 		config_get set_monrxfilter "$vif" set_monrxfilter
 		[ -n "$set_monrxfilter" ] && iwpriv "$ifname" set_monrxfilter "${set_monrxfilter}"
 
+		config_get rxfilterinvalid "$vif" rxfilterinvalid
+		[ -n "$rxfilterinvalid" ] && iwpriv "$ifname" rxfilterinvalid "${rxfilterinvalid}"
+
 		config_get athnewind "$vif" athnewind
 		[ -n "$athnewind" ] && iwpriv "$ifname" athnewind "$athnewind"
+
+		config_get osen "$vif" osen
+		[ -n "$osen" ] && iwpriv "$ifname" osen "$osen"
 
 		config_get_bool ap_isolation_enabled $device ap_isolation_enabled 0
 		config_get_bool isolate "$vif" isolate 0
@@ -1109,7 +1132,7 @@ enable_qcawifi() {
 		}
 
 		case "$mode" in
-			ap|wrap|ap_monitor)
+			ap|wrap|ap_monitor|ap_smart_monitor|mesh)
 
 
 				iwpriv "$ifname" ap_bridge "$((isolate^1))"
@@ -1203,9 +1226,6 @@ enable_qcawifi() {
 		}
 		config_list_foreach "$vif" hmmc_add handle_hmmc_add
 
-		config_get osen "$vif" osen
-		[ -n "$osen" ] && iwpriv "$ifname" osen "$osen"
-
 		# TXPower settings only work if device is up already
 		# while atheros hardware theoretically is capable of per-vif (even per-packet) txpower
 		# adjustment it does not work with the current atheros hal/madwifi driver
@@ -1223,6 +1243,39 @@ enable_qcawifi() {
 		. /lib/update_smp_affinity.sh
 		config_foreach enable_smp_affinity_wifi wifi-device
 	fi
+}
+
+setup_wps_enhc() {
+	local device=$1
+	local wps_enhc_cfg=
+
+	config_get_bool wps_pbc_try_sta_always "$device" wps_pbc_try_sta_always 0
+	config_get_bool wps_pbc_skip_ap_if_sta_disconnected "$device" wps_pbc_skip_ap_if_sta_disconnected 0
+	config_get_bool wps_pbc_overwrite_ap_settings "$device" wps_pbc_overwrite_ap_settings 0
+	[ $wps_pbc_try_sta_always -ne 0 ] && \
+			append wps_enhc_cfg "$device:try_sta_always" "$N"
+	[ $wps_pbc_skip_ap_if_sta_disconnected -ne 0 ] && \
+			append wps_enhc_cfg "$device:skip_ap_if_sta_disconnected" "$N"
+	[ $wps_pbc_overwrite_ap_settings -ne 0 ] && \
+			append wps_enhc_cfg "$device:overwrite_ap_settings" "$N"
+
+	config_get vifs $device vifs
+
+	for vif in $vifs; do
+		config_get ifname "$vif" ifname
+
+		config_get_bool wps_pbc_enable "$vif" wps_pbc_enable 0
+		config_get wps_pbc_start_time "$vif" wps_pbc_start_time
+		config_get wps_pbc_duration "$vif" wps_pbc_duration
+		if [ $wps_pbc_enable -ne 0 ]; then
+			[ -n "$wps_pbc_start_time" -a -n "$wps_pbc_duration" ] && \
+					append wps_enhc_cfg "$ifname:$wps_pbc_start_time:$wps_pbc_duration:$device" "$N"
+		fi
+	done
+
+	cat >> /var/run/wifi-wps-enhc-extn.conf <<EOF
+$wps_enhc_cfg
+EOF
 }
 
 qcawifi_start_hostapd_cli() {
@@ -1274,6 +1327,9 @@ pre_qcawifi() {
 			eval "type wpc_teardown" >/dev/null 2>&1 && wpc_teardown
 			[ ! -f /etc/init.d/lbd ] || /etc/init.d/lbd stop
 			[ ! -f /etc/init.d/ssid_steering ] || /etc/init.d/ssid_steering stop
+
+			rm -f /var/run/wifi-wps-enhc-extn.conf
+			[ -r /var/run/wifi-wps-enhc-extn.pid ] && kill "$(cat "/var/run/wifi-wps-enhc-extn.pid")"
 		;;
 	esac
 }
@@ -1283,7 +1339,7 @@ post_qcawifi() {
 
 	case "${action}" in
 		enable)
-			local icm_enable qwrap_enable iso=""
+			local icm_enable qwrap_enable
 
 			# Run a single hostapd instance for all the radio's
 			# Enables WPS VAP TIE feature
@@ -1314,6 +1370,12 @@ post_qcawifi() {
 			# enabled
 			[ ! -f /etc/init.d/lbd ] || /etc/init.d/lbd start
 			[ ! -f /etc/init.d/ssid_steering ] || /etc/init.d/ssid_steering start
+
+			config_get_bool wps_pbc_extender_enhance qcawifi wps_pbc_extender_enhance 0
+			[ ${wps_pbc_extender_enhance} -ne 0 ] && { \
+				rm -f /var/run/wifi-wps-enhc-extn.conf
+				config_foreach setup_wps_enhc wifi-device
+			}
 		;;
 	esac
 }

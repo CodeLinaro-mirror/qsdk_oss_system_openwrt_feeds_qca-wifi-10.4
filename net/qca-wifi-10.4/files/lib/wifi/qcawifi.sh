@@ -627,7 +627,7 @@ enable_qcawifi() {
 		config_get ps_timeout "$vif" ps_timeout
 		[ -n "$ps_timeout" ] && iwpriv "$ifname" ps_timeout "${ps_timeout}"
 
-		config_get_bool mcastenhance "$vif" mcastenhance
+		config_get mcastenhance "$vif" mcastenhance
 		[ -n "$mcastenhance" ] && iwpriv "$ifname" mcastenhance "${mcastenhance}"
 
 		config_get metimer "$vif" metimer

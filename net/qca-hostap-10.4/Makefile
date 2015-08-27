@@ -48,7 +48,7 @@ endef
 
 define Package/qca-hostapd-cli-10.4
   $(call Package/$(PKG_NAME)/Default)
-  DEPENDS:=$(PKG_NAME)
+  DEPENDS:=$(PKG_NAME) +librt
   TITLE:=Hostap authenticator command line interface
 endef
 

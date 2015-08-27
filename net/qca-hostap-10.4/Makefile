@@ -14,8 +14,6 @@ ifeq ($(DUMP)$(PKG_VERSION),)
   PKG_VERSION:=g$(PKG_REV)
 endif
 
-PKG_BUILD_DEPENDS:=qca-wifi-10.4
-
 LOCAL_TYPE=$(strip \
 		$(if $(findstring supplicant,$(BUILD_VARIANT)),supplicant, \
 		hostap \
@@ -24,6 +22,17 @@ LOCAL_TYPE=$(strip \
 LOCAL_VARIANT=$(patsubst supplicant-%,%,$(BUILD_VARIANT))
 
 PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(BUILD_VARIANT)/$(PKG)-$(PKG_VERSION)
+
+WIFI_10_4_A:=PACKAGE_kmod-qca-wifi-10.4-akronite-perf
+WIFI_10_4_D:=PACKAGE_kmod-qca-wifi-10.4-dakota-perf
+WIFI_10_4_MIPS:=PACKAGE_kmod-qca-wifi-10.4-perf
+WIFI_10_2_MIPS:=PACKAGE_kmod-qca-wifi-perf
+WIFI_10_2_ARM:=PACKAGE_kmod-qca-wifi-akronite-perf
+WIFI_10_4_MIPS_UNIFIED:=PACKAGE_kmod-qca-wifi-10.4-unified-perf
+WIFI_PKGS:=$(WIFI_10_4_A)||$(WIFI_10_4_D)||$(WIFI_10_4_MIPS)||$(WIFI_10_2_MIPS)||$(WIFI_10_2_ARM)||$(WIFI_10_4_MIPS_UNIFIED)
+PKG_BUILD_DEPENDS:=$(WIFI_10_4_A):qca-wifi-10.4 $(WIFI_10_4_D):qca-wifi-10.4 \
+	$(WIFI_10_2_MIPS):qca-wifi $(WIFI_10_2_ARM):qca-wifi $(WIFI_10_4_MIPS):qca-wifi-10.4 \
+	$(WIFI_10_4_MIPS_UNIFIED):qca-wifi-10.4
 
 include $(INCLUDE_DIR)/package-version-override.mk
 include $(INCLUDE_DIR)/package.mk
@@ -38,7 +47,7 @@ endef
 define Package/$(PKG_NAME)
   $(call Package/$(PKG_NAME)/Default)
   TITLE:=Hostap authenticator
-  DEPENDS:=kmod-qca-wifi-10.4 @(!(PACKAGE_hostapd))
+  DEPENDS:=@$(WIFI_PKGS) @(!(PACKAGE_hostapd)) +libnl-bf
   VARIANT:=default
 endef
 
@@ -60,7 +69,7 @@ endef
 define Package/qca-wpa-supplicant-10.4
   $(call Package/$(PKG_NAME)/Default)
   TITLE:=WPA Supplicant
-  DEPENDS:=kmod-qca-wifi-10.4 @(!(PACKAGE_wpa-supplicant))
+  DEPENDS:=@$(WIFI_PKGS) @(!(PACKAGE_wpa-supplicant)) +libopenssl +libnl-bf
   VARIANT:=supplicant-default
 endef
 
@@ -71,7 +80,7 @@ endef
 define Package/qca-wpa-supplicant-10.4-macsec
   $(call Package/qca-wpa-supplicant-10.4)
   TITLE:=WPA Supplicant (MACSEC)
-  DEPENDS+=+TARGET_ipq806x:kmod-qca-nss-macsec
+  DEPENDS+= @TARGET_ipq806x +DEFAULT_kmod-qca-nss-macsec:kmod-qca-nss-macsec
   VARIANT:=supplicant-macsec
 endef
 
@@ -118,7 +127,12 @@ TARGET_CPPFLAGS += \
 	-I$(STAGING_DIR)/usr/include \
 	-I$(STAGING_DIR)/usr/include/qca-nss-macsec
 
+TARGET_LDFLAGS += \
+	-lnl-3 -lnl-genl-3 -lm
+
 ifneq ($(LOCAL_TYPE),hostap)
+    TARGET_LDFLAGS += \
+		-lssl -lcrypto
   ifeq ($(LOCAL_VARIANT),macsec)
     TARGET_LDFLAGS += -lfal -L$(STAGING_DIR)/usr/lib
   endif
@@ -194,6 +208,8 @@ ifneq ($(LOCAL_TYPE),supplicant)
 	$(INSTALL_DIR) $(1)/usr/sbin $(1)/etc/hotplug.d/button
 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/hostapd/hostapd_cli $(1)/usr/sbin/
 	$(INSTALL_DATA) ./files/wps-hotplug.sh $(1)/etc/hotplug.d/button/50-wps
+	$(INSTALL_DATA) ./files/wps-extender-hotplug.sh \
+			$(1)/etc/hotplug.d/button/54-wps-extender
 	$(INSTALL_DATA) ./files/wps-reset-hotplug.sh $(1)/etc/hotplug.d/button/51-wps-reset
 
 	$(INSTALL_DIR) $(1)/lib/wifi

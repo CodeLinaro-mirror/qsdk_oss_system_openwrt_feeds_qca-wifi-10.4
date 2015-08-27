@@ -17,6 +17,7 @@
 
 local pid
 if [ "$ACTION" = "pressed" -a "$BUTTON" = "wps" ]; then
+	[ -r /var/run/wifi-wps-enhc-extn.conf ] && exit 0
 	for dir in /var/run/wpa_supplicant-*; do
 		[ -d "$dir" ] || continue
 		pid=/var/run/wps-hotplug-${dir#"/var/run/wpa_supplicant-"}.pid

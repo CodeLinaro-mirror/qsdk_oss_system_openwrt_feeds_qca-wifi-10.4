@@ -176,6 +176,14 @@ load_qcawifi() {
 	config_get prealloc_disabled qcawifi prealloc_disabled
 	[ -n "$prealloc_disabled" ] && append adf_args "prealloc_disabled=$prealloc_disabled"
 
+	if [ -n "$nss_wifi_olcfg" ] && [ "$nss_wifi_olcfg" != "0" ]; then
+		sysctl -w dev.nss.general.extra_pbuf_core0=4194304
+		sysctl dev.nss.n2hcfg.n2h_high_water_core0
+		sysctl dev.nss.n2hcfg.n2h_low_water_core0
+		sysctl -w dev.nss.n2hcfg.n2h_high_water_core0=16384
+		sysctl -w dev.nss.n2hcfg.n2h_low_water_core0=16256
+	fi
+
 	for mod in $(cat /etc/modules.d/33-qca-wifi*); do
 
 		case ${mod} in
@@ -205,16 +213,28 @@ load_qcawifi() {
 	done
 }
 
+
+check_error() {
+        local max_retries=12
+
+        while [[ $(( -- max_retries )) -gt 0 ]] && ! rmmod $1
+        do
+                sleep 1
+        done
+        return $max_retries;
+}
+
 unload_qcawifi() {
 
         for mod in $(cat /etc/modules.d/33-qca-wifi* | sed '1!G;h;$!d'); do
-            [ -d /sys/module/${mod} ] && rmmod ${mod}
+            [ -d /sys/module/${mod} ] && ! rmmod ${mod} && check_error "${mod}" && break
         done
 }
 
 disable_qcawifi() {
 	local device="$1"
 	local parent
+	echo "disable radio $1" >/dev/console
 
 	find_qcawifi_phy "$device" || return 1
 	config_get phy "$device" phy
@@ -236,11 +256,15 @@ disable_qcawifi() {
 		}
 	done
 
+	nrvaps=$(find /sys/class/net/ -name 'ath*'|wc -l)
+	[ ${nrvaps} -gt 0 ] || unload_qcawifi
+
 	return 0
 }
 
 enable_qcawifi() {
 	local device="$1"
+	echo "enable radio $1" >/dev/console
 
 	load_qcawifi
 
@@ -251,11 +275,14 @@ enable_qcawifi() {
 	# assume it's a regulatory domain - i.e. we use iwpriv setCountryID.
 	# Else we assume it's a country code - i.e. we use iwpriv setCountry.
 	config_get country "$device" country
-	if [ `expr "$country" : '[0-9].*'` -ne 0 ]; then
-		iwpriv "$phy" setCountryID "$country"
-	elif [ -n "$country" ]; then
-		iwpriv "$phy" setCountry "$country"
-	fi
+	case "$country" in
+		[0-9]*)
+			iwpriv "$phy" setCountryID "$country"
+		;;
+		*)
+			[ -n "$country" ] && iwpriv "$phy" setCountry "$country"
+		;;
+	esac
 
 	config_get channel "$device" channel
 	config_get vifs "$device" vifs
@@ -557,7 +584,11 @@ enable_qcawifi() {
 			*ac:HT80) hwmode=11ACVHT80;;
 			*ac:HT160) hwmode=11ACVHT160;;
 			*ac:HT80_80) hwmode=11ACVHT80_80;;
-			*ac:*) hwmode=11ACVHT80;;
+                        *ac:*) hwmode=11ACVHT80
+			       if [ -f /sys/class/net/$device/5g_maxchwidth ]; then
+			           maxchwidth="$(cat /sys/class/net/$device/5g_maxchwidth)"
+				   [ -n "$maxchwidth" ] && hwmode=11ACVHT$maxchwidth
+			       fi;;
 			*b:*) hwmode=11B;;
 			*bg:*) hwmode=11G;;
 			*g:*) hwmode=11G; pureg=1;;
@@ -663,7 +694,7 @@ enable_qcawifi() {
 		config_get ps_timeout "$vif" ps_timeout
 		[ -n "$ps_timeout" ] && iwpriv "$ifname" ps_timeout "${ps_timeout}"
 
-		config_get_bool mcastenhance "$vif" mcastenhance
+		config_get mcastenhance "$vif" mcastenhance
 		[ -n "$mcastenhance" ] && iwpriv "$ifname" mcastenhance "${mcastenhance}"
 
 		config_get metimer "$vif" metimer

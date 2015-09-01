@@ -111,6 +111,39 @@ scan_qcawifi() {
 	config_set "$device" vifs "${ap:+$ap }${ap_monitor:+$ap_monitor }${mesh:+$mesh }${ap_smart_monitor:+$ap_smart_monitor }${wrap:+$wrap }${sta:+$sta }${adhoc:+$adhoc }${wds:+$wds }${monitor:+$monitor}"
 }
 
+# The country ID is set at the radio level. When the driver attaches the radio,
+# it sets the default country ID to 840 (US STA). This is because the desired
+# VAP modes are not known at radio attach time, and STA functionality is the
+# common unit of 802.11 operation.
+# If the user desires any of the VAPs to be in AP mode, then we set a new
+# default of 843 (US AP with TDWR) from this script. Even if any of the other
+# VAPs are in non-AP modes like STA or Monitor, the stricter default of 843
+# will apply.
+# No action is required here if none of the VAPs are in AP mode.
+set_default_country() {
+	local device="$1"
+	local mode
+
+	find_qcawifi_phy "$device" || return 1
+	config_get phy "$device" phy
+
+	config_get vifs "$device" vifs
+	for vif in $vifs; do
+		config_get_bool disabled "$vif" disabled 0
+		[ $disabled = 0 ] || continue
+
+		config_get mode "$vif" mode
+		case "$mode" in
+			ap|wrap|ap_monitor|ap_smart_monitor)
+				iwpriv "$phy" setCountryID 843
+				return 0;
+			;;
+		*) ;;
+		esac
+	done
+
+	return 0
+}
 
 load_qcawifi() {
 	local umac_args
@@ -177,11 +210,11 @@ load_qcawifi() {
 	[ -n "$prealloc_disabled" ] && append adf_args "prealloc_disabled=$prealloc_disabled"
 
 	if [ -n "$nss_wifi_olcfg" ] && [ "$nss_wifi_olcfg" != "0" ]; then
-		sysctl -w dev.nss.general.extra_pbuf_core0=4194304
-		sysctl dev.nss.n2hcfg.n2h_high_water_core0
-		sysctl dev.nss.n2hcfg.n2h_low_water_core0
-		sysctl -w dev.nss.n2hcfg.n2h_high_water_core0=16384
-		sysctl -w dev.nss.n2hcfg.n2h_low_water_core0=16256
+		sysctl -w dev.nss.general.extra_pbuf_core0=4194304 >/dev/null 2>/dev/null
+		sysctl dev.nss.n2hcfg.n2h_high_water_core0 >/dev/null 2>/dev/null
+		sysctl dev.nss.n2hcfg.n2h_low_water_core0 >/dev/null 2>/dev/null
+		sysctl -w dev.nss.n2hcfg.n2h_high_water_core0=16384 >/dev/null 2>/dev/null
+		sysctl -w dev.nss.n2hcfg.n2h_low_water_core0=16256 >/dev/null 2>/dev/null
 	fi
 
 	for mod in $(cat /etc/modules.d/33-qca-wifi*); do
@@ -271,18 +304,22 @@ enable_qcawifi() {
 	find_qcawifi_phy "$device" || return 1
 	config_get phy "$device" phy
 
-	# If the country parameter is number (either hex or decimal), we
-	# assume it's a regulatory domain - i.e. we use iwpriv setCountryID.
-	# Else we assume it's a country code - i.e. we use iwpriv setCountry.
 	config_get country "$device" country
-	case "$country" in
-		[0-9]*)
-			iwpriv "$phy" setCountryID "$country"
-		;;
-		*)
-			[ -n "$country" ] && iwpriv "$phy" setCountry "$country"
-		;;
-	esac
+	if [ -z "$country" ]; then
+		set_default_country $device || return 1
+	else
+		# If the country parameter is a number (either hex or decimal), we
+		# assume it's a regulatory domain - i.e. we use iwpriv setCountryID.
+		# Else we assume it's a country code - i.e. we use iwpriv setCountry.
+		case "$country" in
+			[0-9]*)
+				iwpriv "$phy" setCountryID "$country"
+			;;
+			*)
+				[ -n "$country" ] && iwpriv "$phy" setCountry "$country"
+			;;
+		esac
+	fi
 
 	config_get channel "$device" channel
 	config_get vifs "$device" vifs

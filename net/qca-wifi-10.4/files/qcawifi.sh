@@ -277,8 +277,8 @@ disable_qcawifi() {
 	local device="$1"
 	local parent
 	local retval=0
-	echo "disable radio $1" >/dev/console
 
+	echo "$DRIVERS disable radio $1" >/dev/console
 	find_qcawifi_phy "$device" ||  retval=1
 
 	if [ $retval -ne 0 ]; then
@@ -313,7 +313,7 @@ disable_qcawifi() {
 
 enable_qcawifi() {
 	local device="$1"
-	echo "enable radio $1" >/dev/console
+	echo "$DRIVERS: enable radio $1" >/dev/console
 
 	load_qcawifi
 

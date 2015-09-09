@@ -206,6 +206,15 @@ load_qcawifi() {
 	config_get nss_wifi_olcfg qcawifi nss_wifi_olcfg
 	[ -n "$nss_wifi_olcfg" ] && append umac_args "nss_wifi_olcfg=$nss_wifi_olcfg"
 
+	config_get max_clients qcawifi max_clients
+	[ -n "$max_clients" ] && append umac_args "max_clients=$max_clients"
+
+	config_get max_vaps qcawifi max_vaps
+	[ -n "$max_vaps" ] && append umac_args "max_vaps=$max_vaps"
+
+	config_get enable_smart_antenna_da qcawifi enable_smart_antenna_da
+	[ -n "$enable_smart_antenna_da" ] && append umac_args "enable_smart_antenna_da=$enable_smart_antenna_da"
+
 	config_get prealloc_disabled qcawifi prealloc_disabled
 	[ -n "$prealloc_disabled" ] && append adf_args "prealloc_disabled=$prealloc_disabled"
 
@@ -213,8 +222,8 @@ load_qcawifi() {
 		sysctl -w dev.nss.general.extra_pbuf_core0=4194304 >/dev/null 2>/dev/null
 		sysctl dev.nss.n2hcfg.n2h_high_water_core0 >/dev/null 2>/dev/null
 		sysctl dev.nss.n2hcfg.n2h_low_water_core0 >/dev/null 2>/dev/null
-		sysctl -w dev.nss.n2hcfg.n2h_high_water_core0=16384 >/dev/null 2>/dev/null
-		sysctl -w dev.nss.n2hcfg.n2h_low_water_core0=16256 >/dev/null 2>/dev/null
+		sysctl -w dev.nss.n2hcfg.n2h_high_water_core0=35840 >/dev/null 2>/dev/null
+		sysctl -w dev.nss.n2hcfg.n2h_low_water_core0=35712 >/dev/null 2>/dev/null
 	fi
 
 	for mod in $(cat /etc/modules.d/33-qca-wifi*); do
@@ -267,9 +276,16 @@ unload_qcawifi() {
 disable_qcawifi() {
 	local device="$1"
 	local parent
+	local retval=0
 	echo "disable radio $1" >/dev/console
 
-	find_qcawifi_phy "$device" || return 1
+	find_qcawifi_phy "$device" ||  retval=1
+
+	if [ $retval -ne 0 ]; then
+		unload_qcawifi
+		return 1
+	fi
+
 	config_get phy "$device" phy
 
 	set_wifi_down "$device"

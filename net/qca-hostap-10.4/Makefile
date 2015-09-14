@@ -28,9 +28,11 @@ WIFI_10_4_D:=PACKAGE_kmod-qca-wifi-10.4-dakota-perf
 WIFI_10_4_MIPS:=PACKAGE_kmod-qca-wifi-10.4-perf
 WIFI_10_2_MIPS:=PACKAGE_kmod-qca-wifi-perf
 WIFI_10_2_ARM:=PACKAGE_kmod-qca-wifi-akronite-perf
-WIFI_PKGS:=$(WIFI_10_4_A)||$(WIFI_10_4_D)||$(WIFI_10_4_MIPS)||$(WIFI_10_2_MIPS)||$(WIFI_10_2_ARM)
+WIFI_10_4_MIPS_UNIFIED:=PACKAGE_kmod-qca-wifi-10.4-unified-perf
+WIFI_PKGS:=$(WIFI_10_4_A)||$(WIFI_10_4_D)||$(WIFI_10_4_MIPS)||$(WIFI_10_2_MIPS)||$(WIFI_10_2_ARM)||$(WIFI_10_4_MIPS_UNIFIED)
 PKG_BUILD_DEPENDS:=$(WIFI_10_4_A):qca-wifi-10.4 $(WIFI_10_4_D):qca-wifi-10.4 \
-	$(WIFI_10_2_MIPS):qca-wifi $(WIFI_10_2_ARM):qca-wifi $(WIFI_10_4_MIPS):qca-wifi-10.4
+	$(WIFI_10_2_MIPS):qca-wifi $(WIFI_10_2_ARM):qca-wifi $(WIFI_10_4_MIPS):qca-wifi-10.4 \
+	$(WIFI_10_4_MIPS_UNIFIED):qca-wifi-10.4
 
 include $(INCLUDE_DIR)/package-version-override.mk
 include $(INCLUDE_DIR)/package.mk

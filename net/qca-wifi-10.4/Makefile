@@ -343,6 +343,26 @@ $(call KernelPackage/$(PKG_NAME)/install/Default,$(1))
 endef
 $(eval $(call KernelPackage,$(PKG_NAME)-perf))
 
+# New datapath variant
+define KernelPackage/$(PKG_NAME)-unified-perf
+$(call KernelPackage/$(PKG_NAME)/Default)
+  VARIANT:=unified-perf
+  DEPENDS+=@TARGET_ar71xx
+endef
+
+define KernelPackage/$(PKG_NAME)-unified-perf/Description
+$(call define KernelPackage/$(PKG_NAME)/Description/Default)
+endef
+
+define KernelPackage/$(PKG_NAME)-unified-perf/config
+$(call KernelPackage/$(PKG_NAME)/config/Default,-unified-perf)
+endef
+
+define KernelPackage/$(PKG_NAME)-unified-perf/install
+$(call KernelPackage/$(PKG_NAME)/install/Default,$(1))
+endef
+$(eval $(call KernelPackage,$(PKG_NAME)-unified-perf))
+
 # Dakota variant
 define KernelPackage/$(PKG_NAME)-dakota-perf
 $(call KernelPackage/$(PKG_NAME)/Default)

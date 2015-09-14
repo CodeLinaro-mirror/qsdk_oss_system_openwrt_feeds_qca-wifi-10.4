@@ -212,6 +212,9 @@ load_qcawifi() {
 	config_get max_vaps qcawifi max_vaps
 	[ -n "$max_vaps" ] && append umac_args "max_vaps=$max_vaps"
 
+	config_get enable_smart_antenna_da qcawifi enable_smart_antenna_da
+	[ -n "$enable_smart_antenna_da" ] && append umac_args "enable_smart_antenna_da=$enable_smart_antenna_da"
+
 	config_get prealloc_disabled qcawifi prealloc_disabled
 	[ -n "$prealloc_disabled" ] && append adf_args "prealloc_disabled=$prealloc_disabled"
 

@@ -1178,8 +1178,8 @@ enable_qcawifi() {
 		config_get set_monrxfilter "$vif" set_monrxfilter
 		[ -n "$set_monrxfilter" ] && iwpriv "$ifname" set_monrxfilter "${set_monrxfilter}"
 
-		config_get rxfilterinvalid "$vif" rxfilterinvalid
-		[ -n "$rxfilterinvalid" ] && iwpriv "$ifname" rxfilterinvalid "${rxfilterinvalid}"
+		config_get neighbourfilter "$vif" neighbourfilter
+		[ -n "$neighbourfilter" ] && iwpriv "$ifname" neighbourfilter "${neighbourfilter}"
 
 		config_get athnewind "$vif" athnewind
 		[ -n "$athnewind" ] && iwpriv "$ifname" athnewind "$athnewind"

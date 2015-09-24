@@ -219,7 +219,7 @@ load_qcawifi() {
 	[ -n "$prealloc_disabled" ] && append adf_args "prealloc_disabled=$prealloc_disabled"
 
 	if [ -n "$nss_wifi_olcfg" ] && [ "$nss_wifi_olcfg" != "0" ]; then
-		sysctl -w dev.nss.general.extra_pbuf_core0=4194304 >/dev/null 2>/dev/null
+		sysctl -w dev.nss.general.extra_pbuf_core0=2936012 >/dev/null 2>/dev/null
 		sysctl dev.nss.n2hcfg.n2h_high_water_core0 >/dev/null 2>/dev/null
 		sysctl dev.nss.n2hcfg.n2h_low_water_core0 >/dev/null 2>/dev/null
 		sysctl -w dev.nss.n2hcfg.n2h_high_water_core0=35840 >/dev/null 2>/dev/null

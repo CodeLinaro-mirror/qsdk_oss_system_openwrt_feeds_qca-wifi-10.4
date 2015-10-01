@@ -26,7 +26,7 @@ diff --git a/src/drivers/drivers.mak b/src/drivers/drivers.mak
 index 9434078..1cbdb41 100644
 --- a/src/drivers/drivers.mak
 +++ b/src/drivers/drivers.mak
-@@ -64,6 +64,15 @@ else
+@@ -64,6 +64,18 @@ else
  endif
  endif
  
@@ -37,6 +37,9 @@ index 9434078..1cbdb41 100644
 +CONFIG_WIRELESS_EXTENSION=y
 +NEED_LINUX_IOCTL=y
 +NEED_NETLINK=y
++ifdef ATH_GCM_SUPPORT
++CFLAGS += -DATH_GCM_SUPPORT
++endif
 +endif
 +
  ifdef CONFIG_DRIVER_BSD

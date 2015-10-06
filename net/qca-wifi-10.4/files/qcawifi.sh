@@ -937,7 +937,7 @@ enable_qcawifi() {
 		config_get ssid "$vif" ssid
                 [ -n "$ssid" ] && {
                         iwconfig "$ifname" essid on
-                        iwconfig "$ifname" essid "$ssid"
+                        iwconfig "$ifname" essid ${ssid:+-- }"$ssid"
                 }
 
 		config_get txqueuelen "$vif" txqueuelen

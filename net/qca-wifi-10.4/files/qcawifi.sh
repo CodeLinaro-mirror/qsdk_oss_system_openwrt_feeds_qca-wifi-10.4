@@ -59,7 +59,7 @@ find_qcawifi_phy() {
 scan_qcawifi() {
 	local device="$1"
 	local wds
-	local adhoc sta ap monitor ap_monitor ap_smart_monitor mesh disabled
+	local adhoc sta ap monitor ap_monitor ap_smart_monitor mesh ap_lp_iot disabled
 
 	[ ${device%[0-9]} = "wifi" ] && config_set "$device" phy "$device"
 
@@ -78,7 +78,7 @@ scan_qcawifi() {
 
 		config_get mode "$vif" mode
 		case "$mode" in
-			adhoc|sta|ap|monitor|wrap|ap_monitor|ap_smart_monitor|mesh)
+			adhoc|sta|ap|monitor|wrap|ap_monitor|ap_smart_monitor|mesh|ap_lp_iot)
 				append "$mode" "$vif"
 			;;
 			wds)
@@ -108,7 +108,7 @@ scan_qcawifi() {
 		*) echo "$device: Invalid mode combination in config"; return 1;;
 	esac
 
-	config_set "$device" vifs "${ap:+$ap }${ap_monitor:+$ap_monitor }${mesh:+$mesh }${ap_smart_monitor:+$ap_smart_monitor }${wrap:+$wrap }${sta:+$sta }${adhoc:+$adhoc }${wds:+$wds }${monitor:+$monitor}"
+	config_set "$device" vifs "${ap:+$ap }${ap_monitor:+$ap_monitor }${mesh:+$mesh }${ap_smart_monitor:+$ap_smart_monitor }${wrap:+$wrap }${sta:+$sta }${adhoc:+$adhoc }${wds:+$wds }${monitor:+$monitor}${ap_lp_iot:+$ap_lp_iot}"
 }
 
 # The country ID is set at the radio level. When the driver attaches the radio,
@@ -134,7 +134,7 @@ set_default_country() {
 
 		config_get mode "$vif" mode
 		case "$mode" in
-			ap|wrap|ap_monitor|ap_smart_monitor)
+			ap|wrap|ap_monitor|ap_smart_monitor|ap_lp_iot)
 				iwpriv "$phy" setCountryID 843
 				return 0;
 			;;
@@ -584,6 +584,7 @@ enable_qcawifi() {
 
 		[ "$wlanmode" = "ap_monitor" ] && wlanmode="specialvap"
 		[ "$wlanmode" = "ap_smart_monitor" ] && wlanmode="smart_monitor"
+		[ "$wlanmode" = "ap_lp_iot" ] && wlanmode="lp_iot_mode"
 
 		case "$mode" in
 			sta)
@@ -1197,7 +1198,7 @@ enable_qcawifi() {
 		}
 
 		case "$mode" in
-			ap|wrap|ap_monitor|ap_smart_monitor|mesh)
+			ap|wrap|ap_monitor|ap_smart_monitor|mesh|ap_lp_iot)
 
 
 				iwpriv "$ifname" ap_bridge "$((isolate^1))"

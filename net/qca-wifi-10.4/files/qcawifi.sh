@@ -288,8 +288,14 @@ disable_qcawifi() {
 		[ -f /sys/class/net/${dev}/parent ] && { \
 			local parent=$(cat /sys/class/net/${dev}/parent)
 			[ -n "$parent" -a "$parent" = "$device" ] && { \
-				[ -f "/var/run/wifi-${dev}.pid" ] &&
-					kill "$(cat "/var/run/wifi-${dev}.pid")"
+				[ -f "/var/run/hostapd-${dev}.lock" ] && { \
+					wpa_cli -g /var/run/hostapd/global raw REMOVE ${dev}
+					rm /var/run/hostapd-${dev}.lock
+				}
+				[ -f "/var/run/wpa_supplicant-${dev}.lock" ] && { \
+					wpa_cli -g /var/run/wpa_supplicantglobal  interface_remove  ${dev}
+					rm /var/run/wpa_supplicant-${dev}.lock
+				}
 				ifconfig "$dev" down
 				unbridge "$dev"
 				wlanconfig "$dev" destroy

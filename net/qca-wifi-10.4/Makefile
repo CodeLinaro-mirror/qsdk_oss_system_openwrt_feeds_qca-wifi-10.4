@@ -22,18 +22,20 @@ PKG_BUILD_DIR:=$(KERNEL_BUILD_DIR)/$(PKG_NAME)-$(PKG_VERSION)-$(BUILD_VARIANT)/$
 include $(INCLUDE_DIR)/package-version-override.mk
 include $(INCLUDE_DIR)/package.mk
 
-FW_hw2_asic:=PACKAGE_qca-wifi-fw-hw2-10.4-asic
-FW_hw3_asic:=PACKAGE_qca-wifi-fw-hw3-10.4-asic
-FW_hw4_asic:=PACKAGE_qca-wifi-fw-hw4-10.4-asic
-FW_hw4_emu_bb:=PACKAGE_qca-wifi-fw-hw4-10.4-emu_bb
-FW_hw4_emu_m2m:=PACKAGE_qca-wifi-fw-hw4-10.4-emu_m2m
-FW_hw5_asic:=PACKAGE_qca-wifi-fw-hw5-10.4-asic
-FW_hw6_asic:=PACKAGE_qca-wifi-fw-hw6-10.4-asic
-FW_hw5_emu_bb:=PACKAGE_qca-wifi-fw-hw5-10.4-emu_bb
-FW_hw5_emu_m2m:=PACKAGE_qca-wifi-fw-hw5-10.4-emu_m2m
-FW_hw7_asic:=PACKAGE_qca-wifi-fw-hw7-10.4-asic
+FW_hw2_asic:=qca-wifi-fw-hw2-10.4-asic
+FW_hw3_asic:=qca-wifi-fw-hw3-10.4-asic
+FW_hw4_asic:=qca-wifi-fw-hw4-10.4-asic
+FW_hw4_emu_bb:=qca-wifi-fw-hw4-10.4-emu_bb
+FW_hw4_emu_m2m:=qca-wifi-fw-hw4-10.4-emu_m2m
+FW_hw5_asic:=qca-wifi-fw-hw5-10.4-asic
+FW_hw6_asic:=qca-wifi-fw-hw6-10.4-asic
+FW_hw5_emu_bb:=qca-wifi-fw-hw5-10.4-emu_bb
+FW_hw5_emu_m2m:=qca-wifi-fw-hw5-10.4-emu_m2m
+FW_hw7_asic:=qca-wifi-fw-hw7-10.4-asic
+FW_hw8_asic:=qca-wifi-fw-hw8-10.4-asic
+FW_hw9_asic:=qca-wifi-fw-hw9-10.4-asic
 
-FW_10_4:=$(FW_hw2_asic)||$(FW_hw3_asic)||$(FW_hw4_emu_bb)||$(FW_hw4_emu_m2m)||$(FW_hw4_asic)||$(FW_hw5_asic)||$(FW_hw6_asic)||$(FW_hw5_emu_bb)||$(FW_hw5_emu_m2m)||$(FW_hw7_asic)
+FW_10_4:=$(FW_hw2_asic) $(FW_hw3_asic) $(FW_hw4_emu_bb) $(FW_hw4_emu_m2m) $(FW_hw4_asic) $(FW_hw5_asic) $(FW_hw6_asic) $(FW_hw5_emu_bb) $(FW_hw5_emu_m2m) $(FW_hw7_asic) $(FW_hw8_asic) $(FW_hw9_asic)
 
 # These two functions are used to define options based on WLAN config
 if_opt_set=       $(if $(filter $(1)=1,$(QCAWLAN_MAKEOPTS)),$(2),)
@@ -123,7 +125,8 @@ define KernelPackage/$(PKG_NAME)/Default
   MAINTAINER:=Qualcomm Atheros
   TITLE:=QCA Wireless LAN Driver
   DEPENDS:=+libgcc +libc +wireless-tools +librt +iproute2 \
-	  @$(FW_10_4) @(!(PACKAGE_kmod-ath&&PACKAGE_kmod-mac80211))
+	  @(!(PACKAGE_kmod-ath&&PACKAGE_kmod-mac80211))
+  PKG_BUILD_DEPENDS+=$(FW_10_4)
   FILES:= $(strip $(QCAWLAN_MODULE_LIST))
   AUTOLOAD:=$(call AutoLoad,33,$(notdir $(basename $(strip $(QCAWLAN_MODULE_LIST)))))
   MENU:=1
@@ -287,7 +290,6 @@ define KernelPackage/$(PKG_NAME)-akronite-perf
 $(call KernelPackage/$(PKG_NAME)/Default)
   VARIANT:=akronite-perf
   DEPENDS+=@TARGET_ipq806x +TARGET_ipq806x:kmod-qca-nss-drv
-  PKG_BUILD_DEPENDS+=qca-wifi-fw-hw4-10.4-asic
 endef
 
 define KernelPackage/$(PKG_NAME)-akronite-perf/Description
@@ -368,7 +370,6 @@ define KernelPackage/$(PKG_NAME)-dakota-perf
 $(call KernelPackage/$(PKG_NAME)/Default)
   VARIANT:=dakota-perf
   DEPENDS+=@TARGET_ipq806x +TARGET_ipq806x:kmod-qca-nss-drv
-  PKG_BUILD_DEPENDS+=qca-wifi-fw-hw5-10.4-asic
 endef
 
 define KernelPackage/$(PKG_NAME)-dakota-perf/Description

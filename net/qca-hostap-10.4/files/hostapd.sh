@@ -282,6 +282,7 @@ hostapd_set_bss_options() {
 		config_get serial_number "$vif" serial_number "12345"
 		config_get wps_pin "$vif" wps_pin "12345670"
 		config_get wps_state "$vif" wps_state $wps_configured_state
+		config_get_bool wps_independent "$vif" wps_independent 1
 
 		config_get pbc_in_m1 "$vif" pbc_in_m1
 		[ -n "$pbc_in_m1" ] && append "$var" "pbc_in_m1=$pbc_in_m1" "$N"
@@ -300,6 +301,7 @@ hostapd_set_bss_options() {
 		append "$var" "model_number=$model_number" "$N"
 		append "$var" "serial_number=$serial_number" "$N"
 		append "$var" "config_methods=$config_methods" "$N"
+		append "$var" "wps_independent=$wps_independent" "$N"
 
 		# fix the overlap session of WPS PBC for dual band AP
 		macaddr=$(cat /sys/class/net/${bridge}/address)
@@ -602,13 +604,18 @@ EOF
 	if [ $wps_vap_tie_dbdc -ne 0 ]; then
 		echo -e "/var/run/hostapd-$ifname.conf \c\h" >> /tmp/hostapd_conf_filename
 	else
-		hostapd -P /var/run/wifi-$ifname.pid -B /var/run/hostapd-$ifname.conf -e $entropy_file
-
-			if [ -n "$wps_possible" -a -n "$config_methods" ]; then
-				pid=/var/run/hostapd_cli-$ifname.pid
-				hostapd_cli -i $ifname -P $pid -a /lib/wifi/wps-hostapd-update-uci -p /var/run/hostapd-$device -B
-			fi
+        if ! [ -f "/var/run/hostapd-global.pid" ]
+        then
+            hostapd -g /var/run/hostapd/global -B -P /var/run/hostapd-global.pid
+        fi
+		[ -f "/var/run/hostapd-$ifname.lock" ] &&
+			rm /var/run/hostapd-$ifname.lock
+		wpa_cli -g /var/run/hostapd/global raw ADD bss_config=$ifname:/var/run/hostapd-$ifname.conf
+		touch /var/run/hostapd-$ifname.lock
+		if [ -n "$wps_possible" -a -n "$config_methods" ]; then
+			pid=/var/run/hostapd_cli-$ifname.pid
+			hostapd_cli -i $ifname  -P $pid -a /lib/wifi/wps-hostapd-update-uci -p /var/run/hostapd-$device -B
+		fi
 	fi
-
 }
 

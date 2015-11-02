@@ -275,6 +275,14 @@ network={
 	$wep_auth_alg
 }
 EOF
-	[ -z "$proto" -a "$key_mgmt" != "NONE" ] || \
-		wpa_supplicant ${bridge:+ -b $bridge} -B $wait_for_wrap -P "/var/run/wifi-${ifname}.pid" -D ${driver:-wext} -i "$ifname" -c /var/run/wpa_supplicant-$ifname.conf $options
+	[ -z "$proto" -a "$key_mgmt" != "NONE" ] || {\
+		if ! [ -f "/var/run/wpa_supplicant-global.pid" ]
+		then
+			wpa_supplicant -g /var/run/wpa_supplicantglobal -B -P /var/run/wpa_supplicant-global.pid
+		fi
+		[ -f "/var/run/wpa_supplicant-$ifname.lock" ] &&
+			rm /var/run/wpa_supplicant-$ifname.lock
+		wpa_cli -g /var/run/wpa_supplicantglobal interface_add  $ifname /var/run/wpa_supplicant-$ifname.conf athr /var/run/wpa_supplicant-$ifname "" $bridge
+		touch /var/run/wpa_supplicant-$ifname.lock
+    }
 }

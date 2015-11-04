@@ -576,8 +576,8 @@ enable_qcawifi() {
 	config_get obss_long_slot "$device" obss_long_slot
 	[ -n "$obss_long_slot" ] && iwpriv "$phy" obss_long_slot "${obss_long_slot}"
 
-	config_get staDFSEnable "$device" staDFSEnable
-	[ -n "$staDFSEnable" ] && iwpriv "$phy" staDFSEnable "${staDFSEnable}"
+	config_get staDFSEn "$device" staDFSEn
+	[ -n "$staDFSEn" ] && iwpriv "$phy" staDFSEn "${staDFSEn}"
 
 	for vif in $vifs; do
 		local start_hostapd= vif_txpower= nosbeacon= wlanaddr=""

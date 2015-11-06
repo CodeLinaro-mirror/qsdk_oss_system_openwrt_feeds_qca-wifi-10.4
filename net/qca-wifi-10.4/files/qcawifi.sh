@@ -149,6 +149,12 @@ load_qcawifi() {
 	local umac_args
 	local adf_args
 
+    memtotal=$(grep MemTotal /proc/meminfo | awk '{print $2}')
+    if [ $memtotal -lt 131072 ]; then
+        wifiposenable=0
+    	append umac_args "wifiposenable=$wifiposenable"
+    fi
+
 	config_get_bool testmode qcawifi testmode
 	[ -n "$testmode" ] && append umac_args "testmode=$testmode"
 

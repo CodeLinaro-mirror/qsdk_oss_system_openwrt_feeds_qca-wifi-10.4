@@ -14,6 +14,7 @@
 #  ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 #  OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 #
+. /lib/ipq806x.sh
 
 append DRIVERS "qcawifi"
 
@@ -145,14 +146,29 @@ set_default_country() {
 	return 0
 }
 
+is_low_mem_system() {
+    memtotal=$(grep MemTotal /proc/meminfo | awk '{print $2}')
+    local board=$(ipq806x_board_name)
+    
+    case "$board" in
+            ap-dk01.1-c1 | ap-dk01.1-c2 | ap-dk04.1-c1 | ap-dk04.1-c2 | ap-dk04.1-c3)
+                if [ $memtotal -le 131072 ]; then    
+                    echo "true"
+                else
+                    echo "false"
+                fi
+            ;;
+         *) ;;
+    esac ;
+}
+
 load_qcawifi() {
 	local umac_args
 	local adf_args
 
-    memtotal=$(grep MemTotal /proc/meminfo | awk '{print $2}')
-    if [ $memtotal -lt 131072 ]; then
-        wifiposenable=0
-    	append umac_args "wifiposenable=$wifiposenable"
+    low_mem_system=$(is_low_mem_system)
+    if [ $low_mem_system = "true" ]; then
+    	append umac_args "low_mem_system=1"
     fi
 
 	config_get_bool testmode qcawifi testmode
@@ -222,7 +238,7 @@ load_qcawifi() {
 	[ -n "$enable_smart_antenna_da" ] && append umac_args "enable_smart_antenna_da=$enable_smart_antenna_da"
 
 	config_get prealloc_disabled qcawifi prealloc_disabled
-	[ -n "$prealloc_disabled" ] && append adf_args "prealloc_disabled=$prealloc_disabled"
+	[ -n "$prealloc_disabled" ] && append umac_args "prealloc_disabled=$prealloc_disabled"
 
 	if [ -n "$nss_wifi_olcfg" ] && [ "$nss_wifi_olcfg" != "0" ]; then
 		sysctl -w dev.nss.general.extra_pbuf_core0=2936012 >/dev/null 2>/dev/null
@@ -265,7 +281,11 @@ load_qcawifi() {
 }
 
 unload_qcawifi() {
+    low_mem_system=$(is_low_mem_system)
 	for mod in $(cat /etc/modules.d/33-qca-wifi* | sed '1!G;h;$!d'); do
+	  	case ${mod} in
+	    	adf) [ $low_mem_system = "true" ] && continue;;
+    	esac
 		[ -d /sys/module/${mod} ] && rmmod ${mod}
 	done
 }

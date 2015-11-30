@@ -219,7 +219,7 @@ define qca-wifi_update_patches_version
 		ln -s patches-$(PKG_BRANCH) patches
 endef
 
-PKG_CMN_VERSION:=CNSS.BL.1.1.3-00002-S-1
+PKG_CMN_VERSION:=CNSS.BL.1.1.3-00003-S-1
 PKG_FW_CMN:=qca-wifi-fw-src-component-cmn-$(PKG_CMN_VERSION).tgz
 PKG_HALPHY_SOURCE:=qca-wifi-fw-src-component-halphy_tools-$(PKG_CMN_VERSION).tgz
 

@@ -388,6 +388,9 @@ enable_qcawifi() {
 	config_get rxchainmask "$device" rxchainmask
 	[ -n "$rxchainmask" ] && iwpriv "$phy" rxchainmask "$rxchainmask"
 
+        config_get regdomain "$device" regdomain
+        [ -n "$regdomain" ] && iwpriv "$phy" setRegdomain "$regdomain"
+
 	config_get AMPDU "$device" AMPDU
 	[ -n "$AMPDU" ] && iwpriv "$phy" AMPDU "$AMPDU"
 

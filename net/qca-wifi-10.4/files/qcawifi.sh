@@ -1187,6 +1187,9 @@ enable_qcawifi() {
 			[ "$mode" = "wrap" ] && isolate=1
 		fi
 
+                config_get_bool ctsprt_dtmbcn "$vif" ctsprt_dtmbcn
+                [ -n "$ctsprt_dtmbcn" ] && iwpriv "$ifname" ctsprt_dtmbcn "${ctsprt_dtmbcn}"
+
 		config_get assocwar160  "$vif" assocwar160
 		[ -n "$assocwar160" ] && iwpriv "$ifname" assocwar160 "$assocwar160"
 

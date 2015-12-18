@@ -1056,8 +1056,8 @@ enable_qcawifi() {
 			[ "$mode" = "wrap" ] && isolate=1
 		fi
 
-		config_get rawdwepwar "$vif" rawdwepwar
-		[ -n "$rawdwepwar" ] && iwpriv "$ifname" rawdwepwar "$rawdwepwar"
+		config_get rawdwepind "$vif" rawdwepind
+		[ -n "$rawdwepind" ] && iwpriv "$ifname" rawdwepind "$rawdwepind"
 
 		local net_cfg bridge
 		net_cfg="$(find_net_config "$vif")"

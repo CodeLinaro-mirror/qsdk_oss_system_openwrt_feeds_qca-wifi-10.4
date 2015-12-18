@@ -296,6 +296,9 @@ disable_qcawifi() {
 					wpa_cli -g /var/run/wpa_supplicantglobal  interface_remove  ${dev}
 					rm /var/run/wpa_supplicant-${dev}.lock
 				}
+				[ -f "/var/run/wapid-${dev}.conf" ] && { \
+					kill "$(cat "/var/run/wifi-${dev}.pid")"
+				}
 				ifconfig "$dev" down
 				unbridge "$dev"
 				wlanconfig "$dev" destroy

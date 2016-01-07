@@ -59,6 +59,8 @@ hostapd_set_bss_options() {
 	local enc wep_rekey wpa_group_rekey wpa_strict_rekey wpa_pair_rekey wpa_master_rekey pid
 	local add_sha256_str ieee80211r_str enc_list
 
+	[ -z "$vif" ] && hostapd_get_vif_name
+
 	config_load wireless
 
 	config_get enc "$vif" encryption "none"
@@ -555,6 +557,43 @@ hostapd_set_bss_options() {
 	config_get_bool bss_transition "$vif" bss_transition
 	[ -n "$bss_transition" ] && append "$var" "bss_transition=$bss_transition" "$N"
 	return 0
+}
+
+hostapd_get_vif_name () {
+	[ -e /lib/functions.sh ] && . /lib/functions.sh
+	DEVICES=
+	config_cb() {
+		local type="$1"
+		local section="$2"
+
+		# section start
+		case "$type" in
+			wifi-device)
+				append DEVICES "$section"
+				config_set "$section" vifs ""
+				config_set "$section" ht_capab ""
+			;;
+		esac
+
+		# section end
+		config_get TYPE "$CONFIG_SECTION" TYPE
+		case "$TYPE" in
+			wifi-iface)
+				config_get device "$CONFIG_SECTION" device
+				config_get vifs "$device" vifs
+				append vifs "$CONFIG_SECTION"
+				config_set "$device" vifs "$vifs"
+				config_set "$device" phy "$phy"
+				for vif_interface in $vifs; do
+					[ "$device" = "radio0" ] && {
+						vif=$vif_interface
+						config_get_bool hidden "$vif" hidden 0
+						append "$var" "ignore_broadcast_ssid=$hidden" "$N"
+					}
+				done
+			;;
+		esac
+	}
 }
 
 hostapd_set_log_options() {

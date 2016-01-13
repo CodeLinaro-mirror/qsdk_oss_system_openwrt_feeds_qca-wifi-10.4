@@ -145,9 +145,25 @@ set_default_country() {
 	return 0
 }
 
+config_low_targ_clkspeed() {
+    local board_name
+    [ -f /tmp/sysinfo/board_name ] && {
+	    board_name=$(cat /tmp/sysinfo/board_name)
+    }
+
+    case "$board_name" in
+        ap147 | ap151)
+	   echo "true"
+	;;
+	*) echo "false"
+        ;;
+    esac
+}
+
 load_qcawifi() {
 	local umac_args
 	local adf_args
+        local cfg_low_targ_clkspeed
 
 	config_get_bool testmode qcawifi testmode
 	[ -n "$testmode" ] && append umac_args "testmode=$testmode"
@@ -187,6 +203,12 @@ load_qcawifi() {
 
 	config_get ar900b_20_targ_clk qcawifi ar900b_20_targ_clk
 	[ -n "$ar900b_20_targ_clk" ] && append umac_args "ar900b_20_targ_clk=$ar900b_20_targ_clk"
+
+        config_get qca9888_20_targ_clk qcawifi qca9888_20_targ_clk
+        [ -n "$qca9888_20_targ_clk" ] && append umac_args "qca9888_20_targ_clk=$qca9888_20_targ_clk"
+
+	cfg_low_targ_clkspeed=$(config_low_targ_clkspeed)
+	[ -z "$qca9888_20_targ_clk" ] && [ $cfg_low_targ_clkspeed = "true" ] && append umac_args "qca9888_20_targ_clk=300000000"
 
 	config_get max_descs qcawifi max_descs
 	[ -n "$max_descs" ] && append umac_args "max_descs=$max_descs"

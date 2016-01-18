@@ -257,11 +257,11 @@ load_qcawifi() {
 		if [ "$nss_wifi_olnum" == "2" ]; then
 		    sysctl -w dev.nss.general.extra_pbuf_core0=5939200 >/dev/null 2>/dev/null
 		    sysctl -w dev.nss.n2hcfg.n2h_high_water_core0=59392 >/dev/null 2>/dev/null
-		    sysctl -w dev.nss.n2hcfg.n2h_wifi_pool_buf=40960 >/dev/null 2>/dev/null
+		    sysctl -w dev.nss.n2hcfg.n2h_wifi_pool_buf=36608 >/dev/null 2>/dev/null
 		else
 		    sysctl -w dev.nss.general.extra_pbuf_core0=4096000 >/dev/null 2>/dev/null
 		    sysctl -w dev.nss.n2hcfg.n2h_high_water_core0=43008 >/dev/null 2>/dev/null
-		    sysctl -w dev.nss.n2hcfg.n2h_wifi_pool_buf=24576 >/dev/null 2>/dev/null
+		    sysctl -w dev.nss.n2hcfg.n2h_wifi_pool_buf=20224 >/dev/null 2>/dev/null
 		fi
 	fi
 

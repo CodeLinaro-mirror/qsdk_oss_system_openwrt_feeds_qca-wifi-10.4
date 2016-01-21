@@ -650,9 +650,24 @@ enable_qcawifi() {
 		if [ $nss_wifi_olcfg != 0 ]; then
 			config_get hwmode "$device" hwmode auto
 			case "$hwmode" in
-				*ng) iwpriv "$phy" fc_buf_max 16384;;
-				*ac) iwpriv "$phy" fc_buf_max 32768;;
-				*) iwpriv "$phy" fc_buf_max 16384;;
+				*ng)
+					iwpriv "$phy" fc_buf0_max 4096
+					iwpriv "$phy" fc_buf1_max 8192
+					iwpriv "$phy" fc_buf2_max 12288
+					iwpriv "$phy" fc_buf3_max 16384
+					;;
+				*ac)
+					iwpriv "$phy" fc_buf0_max 8192
+					iwpriv "$phy" fc_buf1_max 16384
+					iwpriv "$phy" fc_buf2_max 24576
+					iwpriv "$phy" fc_buf3_max 32768
+					;;
+				*)
+					iwpriv "$phy" fc_buf0_max 4096
+					iwpriv "$phy" fc_buf1_max 8192
+					iwpriv "$phy" fc_buf2_max 12288
+					iwpriv "$phy" fc_buf3_max 16384
+					;;
 			esac
 		fi
 	fi

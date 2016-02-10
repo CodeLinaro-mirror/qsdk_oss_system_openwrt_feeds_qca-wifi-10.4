@@ -17,6 +17,15 @@
 
 local wps_possible config_methods
 
+hostapd_common_add_device_config() {
+	config_add_array basic_rate
+
+	config_add_string country
+	config_add_boolean country_ie doth
+	config_add_int beacon_int
+}
+
+
 hostapd_prepare_device_config() {
         local config="$1"
         local driver="$2"

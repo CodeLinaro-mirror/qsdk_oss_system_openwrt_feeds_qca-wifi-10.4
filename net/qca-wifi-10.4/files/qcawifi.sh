@@ -1472,6 +1472,7 @@ setup_wps_enhc() {
 $wps_enhc_cfg
 EOF
 
+	config_load wireless
 	config_foreach setup_wps_enhc_device wifi-device
 }
 

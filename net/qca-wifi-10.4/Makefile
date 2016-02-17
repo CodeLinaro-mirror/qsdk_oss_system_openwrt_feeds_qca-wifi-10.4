@@ -1,4 +1,3 @@
-
 include $(TOPDIR)/rules.mk
 include $(INCLUDE_DIR)/kernel.mk
 
@@ -9,7 +8,9 @@ PKG_SOURCE_URL:=ssh://qca-git01.qualcomm.com:29418/wifi/$(PKG_NAME).git
 PKG_BRANCH:=master
 PKG_RELEASE:=1
 
-LOCAL_SRC:=$(TOPDIR)/qca/src/qca-wifi-10.4
+DRIVER_PATH:=$(TOPDIR)/qca/src/qca-wifi-10.4
+FW_INCLUDE_PATH:=$(TOPDIR)/dl/include
+HALPHY_TOOLS_PATH:=$(TOPDIR)/dl/wlan/halphy_tools
 
 include $(INCLUDE_DIR)/local-development.mk
 ifeq ($(DUMP)$(PKG_VERSION),)
@@ -37,82 +38,26 @@ FW_hw9_asic:=qca-wifi-fw-hw9-10.4-asic
 
 FW_10_4:=$(FW_hw2_asic) $(FW_hw3_asic) $(FW_hw4_emu_bb) $(FW_hw4_emu_m2m) $(FW_hw4_asic) $(FW_hw5_asic) $(FW_hw6_asic) $(FW_hw5_emu_bb) $(FW_hw5_emu_m2m) $(FW_hw7_asic) $(FW_hw8_asic) $(FW_hw9_asic)
 
-# These two functions are used to define options based on WLAN config
-if_opt_set=       $(if $(filter $(1)=1,$(QCAWLAN_MAKEOPTS)),$(2),)
-if_opt_clear=     $(if $(filter $(1)=0,$(QCAWLAN_MAKEOPTS)),$(2),)
-
-# Use the function below to add driver opts depending on menuconfig values
-append_if_notnull=QCAWLAN_MAKEOPTS+=$(if $(call qstrip,$(1)),$(2),$(3))
+#Set QCAWLAN_MAKEOPTS according to selected BUILD_VARIANT and platform
+ifneq ($(KERNEL_BUILD_DIR),)
+export DRIVER_PATH
+include $(DRIVER_PATH)/config.mk
+endif
 
 #########################################################
 ############ WLAN DRIVER BUILD CONFIGURATION ############
 #########################################################
 
-QCAWLAN_MODULE_LIST:=
 
-ifneq ($(BUILD_VARIANT),)
-QCAWLAN_MAKEOPTS:=$(shell cat $(LOCAL_SRC)/os/linux/configs/config.wlan.$(subst -,.,$(BUILD_VARIANT)))
-endif
 
 ifeq ($(ARCH),mips)
-HAL_TARGET:=mipsisa32-be-elf
-QCAWLAN_MAKEOPTS+=BIG_ENDIAN_HOST=1
+BIG_ENDIAN_HOST=1
 endif
 ifeq ($(ARCH),arm)
-HAL_TARGET:=armv4-le-elf
-QCAWLAN_MAKEOPTS+=BUILD_ARM=y
-QCAWLAN_MAKEOPTS+=BIG_ENDIAN_HOST=0
-endif
-ifeq ($(ARCH_PACKAGES),ipq806x)
-QCAWLAN_MAKEOPTS+=BUILD_ARM_MSM=y
-endif
-ifeq ($(ARCH_PACKAGES),ar71xx)
-QCAWLAN_MAKEOPTS+= \
-	BUS=dual \
-	AH_CAL_IN_DRAM_FROM_HOST=1 \
-	AH_CAL_RADIOS_AHB=1 \
-	AH_CAL_RADIOS_PCI=1 \
-	AH_SUPPORT_SCORPION=1
+BIG_ENDIAN_HOST=0
 endif
 
-QCAWLAN_MAKEOPTS+= \
-	TOOLPATH= \
-	TOOLPREFIX=$(TARGET_CROSS) \
-	NO_SIMPLE_CONFIG=1 \
-	USE_PLATFORM_FRAMEWORK=1 \
-	TARGET=$(HAL_TARGET) \
-	ARCH=$(LINUX_KARCH) \
-	KERNELARCH=$(LINUX_KARCH) \
-	KERNELVER=$(LINUX_VERSION) \
-	FIRMWARE_REL_PATH=offload \
-	PERF_PWR_OFFLOAD_DIR_PATH=$(PKG_BUILD_DIR)/offload \
-	QCA_NSS_INCLUDE=$(STAGING_DIR)/usr/include/qca-nss-drv \
-	KBUILDPATH=$(LINUX_SRC_DIR) \
-	KERNELPATH=$(LINUX_DIR)
 
-MAKEARCH:=$(MAKE) ARCH=$(LINUX_KARCH) CROSS_COMPILE=$(TARGET_CROSS)
-
-# Module list
-# This list is filled dynamically based on the WLAN configuration
-# It depends on the content of the wlan config file (.profile)
-QCAWLAN_MODULE_LIST+=$(PKG_BUILD_DIR)/asf/asf.$(LINUX_KMOD_SUFFIX)
-QCAWLAN_MODULE_LIST+=$(PKG_BUILD_DIR)/adf/adf.$(LINUX_KMOD_SUFFIX)
-QCAWLAN_MODULE_LIST+=$(PKG_BUILD_DIR)/os/linux/ath_hal/ath_hal.$(LINUX_KMOD_SUFFIX)
-QCAWLAN_MODULE_LIST+=$(PKG_BUILD_DIR)/lmac/ratectrl/ath_rate_atheros.$(LINUX_KMOD_SUFFIX)
-QCAWLAN_MODULE_LIST+=$(strip $(call if_opt_set, ATH_SUPPORT_DFS, \
-	$(PKG_BUILD_DIR)/lmac/dfs/ath_dfs.$(LINUX_KMOD_SUFFIX)))
-QCAWLAN_MODULE_LIST+=$(strip $(call if_opt_set, ATH_SUPPORT_SPECTRAL, \
-	$(PKG_BUILD_DIR)/lmac/spectral/ath_spectral.$(LINUX_KMOD_SUFFIX)))
-QCAWLAN_MODULE_LIST+=$(strip $(call if_opt_set, ATH_SUPPORT_TX99, \
-	$(PKG_BUILD_DIR)/lmac/tx99/hst_tx99.$(LINUX_KMOD_SUFFIX)))
-QCAWLAN_MODULE_LIST+=$(PKG_BUILD_DIR)/lmac/ath_dev/ath_dev.$(LINUX_KMOD_SUFFIX)
-QCAWLAN_MODULE_LIST+=$(PKG_BUILD_DIR)/umac/umac.$(LINUX_KMOD_SUFFIX)
-QCAWLAN_MODULE_LIST+=$(PKG_BUILD_DIR)/lmac/ath_pktlog/ath_pktlog.$(LINUX_KMOD_SUFFIX)
-
-QCAWLAN_MODULE_LIST+=$(strip $(call if_opt_set, UNIFIED_SMARTANTENNA, \
-	$(PKG_BUILD_DIR)/smartantenna/smart_antenna.$(LINUX_KMOD_SUFFIX)))
-QCAWLAN_MODULE_LIST+=$(strip $(call if_opt_set, ATH_SW_WOW_SUPPORT, \
-	$(PKG_BUILD_DIR)/wow/sw_wow.$(LINUX_KMOD_SUFFIX)))
 
 #########################################################
 ##################### CONFIG RULES ######################
@@ -154,70 +99,14 @@ endef
 #########################################################
 ################### INSTALLDEV RULES ####################
 #########################################################
-
-QCAWLAN_HEADERS:= \
-   adf/include/os/adf_os_types.h \
-   asf/include/asf_amem.h \
-   offload/include/a_types.h \
-   offload/include/ol_params.h \
-   offload/include/athdefs.h \
-   offload/include/wlan_defs.h \
-   offload/include/ol_txrx_stats.h \
-   include/ieee80211_defines.h \
-   include/_ieee80211.h \
-   include/ieee80211.h \
-   include/ieee80211_wnm_proto.h \
-   include/ieee80211_band_steering_api.h \
-   include/if_upperproto.h \
-   include/compat.h \
-   include/wlan_opts.h \
-   include/sys/queue.h \
-   include/ieee80211_phytype.h \
-   include/ieee80211_rrm.h \
-   hal/linux/ah_osdep.h \
-   os/linux/include/ath_ald_external.h \
-   os/linux/include/ieee80211_external.h \
-   os/linux/include/ieee80211_ioctl.h \
-   os/linux/include/ieee80211_ev.h \
-   os/linux/include/ieee80211_wpc.h \
-   os/linux/tools/athrs_ctrl.h \
-   lmac/ath_dev/if_athioctl.h \
-   lmac/dfs/dfs_ioctl.h \
-   lmac/spectral/spectral_ioctl.h \
-   umac/include/ieee80211_aow_shared.h \
-   include/acfg_wsupp_types.h \
-   include/acfg_wsupp_api.h \
-   include/acfg_misc.h \
-   include/acfg_event_types.h \
-   include/acfg_event.h \
-   include/acfg_drv_if.h \
-   include/acfg_api_types.h \
-   include/acfg_api.h \
-   include/appbr_if.h \
-   include/appbr_types.h \
-   include/bypass_types.h
-
-
 define Build/InstallDev
 	$(INSTALL_DIR) $(STAGING_DIR)/usr/include
-	$(CP) $(foreach header,$(QCAWLAN_HEADERS),$(PKG_BUILD_DIR)/$(header)) $(STAGING_DIR)/usr/include
+	$(MAKE) -C $(PKG_BUILD_DIR) INSTALL_DEST="$(STAGING_DIR)/usr/include/" install_headers
 endef
-
 
 #########################################################
 ################# BUILD/INSTALL RULES ###################
 #########################################################
-
-QCAWLAN_TOOL_LIST:= 80211stats athstats athstatsclr apstats pktlogconf pktlogdump wifitool wlanconfig thermaltool wps_enhc
-QCAWLAN_TOOL_LIST+= $(call if_opt_set, ATH_SUPPORT_DFS, radartool)
-QCAWLAN_TOOL_LIST+= $(call if_opt_set, ATH_SUPPORT_SPECTRAL, spectraltool)
-QCAWLAN_TOOL_LIST+= $(call if_opt_set, ASSOC_DENIAL_NOTIFY, assocdenialnotify)
-QCAWLAN_TOOL_LIST+= $(call if_opt_set, ATH_SUPPORT_IBSS_PRIVATE_SECURITY, athadhoc)
-QCAWLAN_TOOL_LIST+= $(call if_opt_set, ATH_SSID_STEERING, ssidsteering)
-QCAWLAN_TOOL_LIST+= $(call if_opt_set, ATH_SUPPORT_AOW, mplay aowstatlog)
-QCAWLAN_TOOL_LIST+= $(call if_opt_set, ATH_SUPPORT_TX99, tx99tool)
-QCAWLAN_TOOL_LIST+= $(call if_opt_set, DEBUG_TOOLS, dumpregs reg)
-
 Hooks/Prepare/Pre += qca-wifi_update_patches_version
 define qca-wifi_update_patches_version
 
@@ -226,34 +115,19 @@ define qca-wifi_update_patches_version
 		ln -s patches-$(PKG_BRANCH) patches
 endef
 
-FWINCLUDES:= $(PKG_BUILD_DIR)/fwcommon
-FWPROTOCOL_SUPPORT:=$(PKG_BUILD_DIR)/fwprotocol/support
-FWPROTOCOL_TOOLS:=$(PKG_BUILD_DIR)/fwprotocol/tools
 define Build/Compile
-	@echo $(TOPDIR)
-	mkdir -p  $(PKG_BUILD_DIR)/fwcommon
-	mkdir -p  $(PKG_BUILD_DIR)/halphy_tools
-	$(CP) $(TOPDIR)/dl/include/* $(PKG_BUILD_DIR)/fwcommon
-	$(CP) $(TOPDIR)/dl/wlan/halphy_tools/* $(PKG_BUILD_DIR)/halphy_tools
-	@echo "Saving the driver configuration flags to $(PKG_BUILD_DIR)/lsdk_flags"
-	echo $(QCAWLAN_MAKEOPTS) | sed 's, ,\n,g' > $(PKG_BUILD_DIR)/lsdk_flags
-	mkdir -p $(PKG_BUILD_DIR)/root/usr/www/cgi-bin
-	mkdir -p $(PKG_BUILD_DIR)/root/sbin
-	cp -af $(FWINCLUDES)/* $(PKG_BUILD_DIR)/offload/include/
-	($(foreach var,$(strip $(QCAWLAN_MAKEOPTS)),export $(var);) \
-	    $(MAKE) -C $(PKG_BUILD_DIR)/hal/linux TARGET=$(HAL_TARGET))
-	($(foreach var,$(strip $(QCAWLAN_MAKEOPTS)),export $(var);) \
-	    $(MAKE) -C $(PKG_BUILD_DIR)/hal/linux TARGET=$(HAL_TARGET) release)
-	($(foreach var,$(strip $(QCAWLAN_MAKEOPTS)),export $(var);) \
-	    $(MAKEARCH) -C $(PKG_BUILD_DIR)/os/linux TARGET=$(HAL_TARGET))
-	($(foreach var,$(strip $(QCAWLAN_MAKEOPTS)),export $(var);) \
-	    $(MAKEARCH) -C $(PKG_BUILD_DIR)/os/linux/tools \
-	        INSTALL_ROOT=$(PKG_BUILD_DIR)/root ath_tools wlanconfig)
-	($(foreach var,$(strip $(QCAWLAN_MAKEOPTS)),export $(var);) \
-		$(MAKEARCH) -C $(PKG_BUILD_DIR)/halphy_tools/host/testcmd_tlv \
-		-f makefile.linux WLAN_TOP=$(PKG_BUILD_DIR))
-	($(foreach var,$(strip $(QCAWLAN_MAKEOPTS)),export $(var);) \
-	    $(MAKEARCH) -C $(PKG_BUILD_DIR)/offload/os/linux/tools/athdiag)
+		export FW_INCLUDE_PATH="$(FW_INCLUDE_PATH)"; \
+		export HALPHY_TOOLS_PATH="$(HALPHY_TOOLS_PATH)"; \
+		export MAKE="$(MAKE)"; \
+		export LINUX_VERSION="$(LINUX_VERSION)"; \
+		export LINUX_DIR="$(LINUX_DIR)"; \
+		export LINUX_SRC_DIR="$(LINUX_SRC_DIR)"; \
+		export ARCH="$(ARCH)"; \
+		export BUILD_VARIANT="$(BUILD_VARIANT)"; \
+		export TARGET_CROSS="$(TARGET_CROSS)"; \
+		export QCA_PLATFORM="$(ARCH_PACKAGES)"; \
+		export BIG_ENDIAN_HOST="$(BIG_ENDIAN_HOST)"; \
+		$(MAKE) -C $(PKG_BUILD_DIR) src_prepare all_build
 endef
 
 define KernelPackage/$(PKG_NAME)/install/Default
@@ -275,10 +149,9 @@ define KernelPackage/$(PKG_NAME)/install/Default
 
 	[ ! -d files-$(PKG_BRANCH) ] || \
 		$(CP) ./files-$(PKG_BRANCH)/* $(1)/
-	$(INSTALL_BIN) $(foreach tool,$(QCAWLAN_TOOL_LIST),$(PKG_BUILD_DIR)/os/linux/tools/$(tool)) $(1)/usr/sbin
-	$(INSTALL_BIN) $(PKG_BUILD_DIR)/halphy_tools/host/testcmd_tlv/Linux/athtestcmd $(1)/usr/sbin
-	$(INSTALL_DATA) $(PKG_BUILD_DIR)/halphy_tools/host/testcmd_tlv/Linux/*.so $(1)/usr/lib
-	$(INSTALL_BIN) $(PKG_BUILD_DIR)/offload/os/linux/tools/athdiag/athdiag $(1)/usr/sbin
+	export INSTALL_BIN="$(INSTALL_BIN)"; \
+	export INSTALL_DATA="$(INSTALL_DATA)"; \
+	$(MAKE) -C $(PKG_BUILD_DIR) QCAWLAN_TOOL_LIST="$(QCAWLAN_TOOL_LIST)" INSTALL_BIN_DEST="$(1)/usr/sbin" INSTALL_LIB_DEST="$(1)/usr/lib" tools_installonly
 endef
 
 #########################################################

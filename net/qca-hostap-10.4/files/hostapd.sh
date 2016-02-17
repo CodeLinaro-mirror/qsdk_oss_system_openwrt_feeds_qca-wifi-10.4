@@ -351,7 +351,7 @@ hostapd_set_bss_options() {
 		append "$var" "wps_independent=$wps_independent" "$N"
 
 		# fix the overlap session of WPS PBC for dual band AP
-		macaddr=$(cat /sys/class/net/${bridge}/address)
+		local macaddr=$(cat /sys/class/net/${bridge}/address)
 		uuid=$(echo "$macaddr" | sed 's/://g')
 		[ -n "$uuid" ] && {
 			append "$var" "uuid=87654321-9abc-def0-1234-$uuid" "$N"

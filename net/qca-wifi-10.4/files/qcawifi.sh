@@ -869,6 +869,12 @@ enable_qcawifi() {
 		config_get mcastenhance "$vif" mcastenhance
 		[ -n "$mcastenhance" ] && iwpriv "$ifname" mcastenhance "${mcastenhance}"
 
+		config_get disable11nmcs "$vif" disable11nmcs
+		[ -n "$disable11nmcs" ] && iwpriv "$ifname" disable11nmcs "${disable11nmcs}"
+
+		config_get conf_11acmcs "$vif" conf_11acmcs
+		[ -n "$conf_11acmcs" ] && iwpriv "$ifname" conf_11acmcs "${conf_11acmcs}"
+
 		config_get metimer "$vif" metimer
 		[ -n "$metimer" ] && iwpriv "$ifname" metimer "${metimer}"
 
@@ -1328,8 +1334,10 @@ enable_qcawifi() {
 		local net_cfg bridge
 		net_cfg="$(find_net_config "$vif")"
 		[ -z "$net_cfg" -o "$isolate" = 1 -a "$mode" = "wrap" ] || {
-			bridge="$(bridge_interface "$net_cfg")"
-			config_set "$vif" bridge "$bridge"
+                        [ -f /sys/class/net/${ifname}/parent ] && { \
+				bridge="$(bridge_interface "$net_cfg")"
+				config_set "$vif" bridge "$bridge"
+                        }
 		}
 
 		case "$mode" in
@@ -1382,7 +1390,9 @@ enable_qcawifi() {
 		esac
 
 		[ -z "$bridge" -o "$isolate" = 1 -a "$mode" = "wrap" ] || {
-			start_net "$ifname" "$net_cfg"
+                        [ -f /sys/class/net/${ifname}/parent ] && { \
+				start_net "$ifname" "$net_cfg"
+                        }
 		}
 
 		ifconfig "$ifname" up

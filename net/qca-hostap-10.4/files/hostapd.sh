@@ -714,3 +714,6 @@ EOF
 	fi
 }
 
+hostapd_common_cleanup() {
+	killall hostapd wpa_supplicant
+}

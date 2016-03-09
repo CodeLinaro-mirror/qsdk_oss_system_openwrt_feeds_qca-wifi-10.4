@@ -127,6 +127,8 @@ define Build/Compile
 		export TARGET_CROSS="$(TARGET_CROSS)"; \
 		export QCA_PLATFORM="$(ARCH_PACKAGES)"; \
 		export BIG_ENDIAN_HOST="$(BIG_ENDIAN_HOST)"; \
+		export TARGET_CFLAGS="$(TARGET_CFLAGS)"; \
+		export TARGET_LDFLAGS="$(TARGET_LDFLAGS)"; \
 		$(MAKE) -C $(PKG_BUILD_DIR) src_prepare all_build
 endef
 

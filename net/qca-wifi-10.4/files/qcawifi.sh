@@ -302,6 +302,13 @@ load_qcawifi() {
 	config_get enable_mesh_support qcawifi enable_mesh_support
 	[ -n "$enable_mesh_support" ] && append umac_args "enable_mesh_support=$enable_mesh_support"
 
+
+    if [ -n "$enable_mesh_support" ]
+    then
+        config_get enable_mesh_peer_cap_update qcawifi enable_mesh_peer_cap_update
+        [ -n "$enable_mesh_peer_cap_update" ] && append umac_args "enable_mesh_peer_cap_update=$enable_mesh_peer_cap_update"
+    fi
+
 	for mod in $(cat /etc/modules.d/33-qca-wifi*); do
 
 		case ${mod} in

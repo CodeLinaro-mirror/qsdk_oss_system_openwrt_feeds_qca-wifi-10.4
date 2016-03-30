@@ -674,9 +674,6 @@ enable_qcawifi() {
         config_get dbdc_enable "$device" dbdc_enable
         [ -n "$dbdc_enable" ] && iwpriv "$phy" dbdc_enable "${dbdc_enable}"
 
-        config_get primaryradio "$device" primaryradio
-        [ -n "$primaryradio" ] && iwpriv "$phy" primaryradio "${primaryradio}"
-
         config_get client_mcast "$device" client_mcast
         [ -n "$client_mcast" ] && iwpriv "$phy" client_mcast "${client_mcast}"
 
@@ -1458,6 +1455,9 @@ enable_qcawifi() {
 
 	done
 
+        config_get primaryradio "$device" primaryradio
+        [ -n "$primaryradio" ] && iwpriv "$phy" primaryradio "${primaryradio}"
+
 	if [ -f "/lib/update_smp_affinity.sh" ]; then
 		. /lib/update_smp_affinity.sh
 		config_foreach enable_smp_affinity_wifi wifi-device
@@ -1571,6 +1571,7 @@ pre_qcawifi() {
 			eval "type icm_teardown" >/dev/null 2>&1 && icm_teardown
 			eval "type wpc_teardown" >/dev/null 2>&1 && wpc_teardown
 			[ ! -f /etc/init.d/lbd ] || /etc/init.d/lbd stop
+			[ ! -f /etc/init.d/hyd ] || /etc/init.d/hyd stop_wifidown
 			[ ! -f /etc/init.d/ssid_steering ] || /etc/init.d/ssid_steering stop
 			[ ! -f /etc/init.d/mcsd ] || /etc/init.d/mcsd stop
 

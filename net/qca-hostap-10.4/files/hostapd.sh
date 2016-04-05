@@ -34,6 +34,8 @@ hostapd_set_bss_options() {
 	config_get_bool ap_isolate "$vif" isolate 0
 	config_get_bool ieee80211r "$vif" ieee80211r 0
 	config_get kh_key_hex "$vif" kh_key_hex "000102030405060708090a0b0c0d0e0f"
+	config_get wfa_tkip_only "$vif" wfa_tkip_only 0 #this is for wfa testing purpose only
+							#this flag should not be set in normal operation
 
 	config_get device "$vif" device
 	config_get hwmode "$device" hwmode
@@ -71,6 +73,7 @@ hostapd_set_bss_options() {
 			wpa=3
 		;;
 	esac
+	[ "$wfa_tkip_only" -gt 0 ] && wpa=1
 
 	crypto=
 	enc_list=`echo "$enc" | sed "s/+/ /g"`
@@ -111,7 +114,10 @@ hostapd_set_bss_options() {
 
 	# WPA TKIP alone is no longer allowed for certification
 	case "$hwmode:$crypto" in
-		*:TKIP*) crypto="CCMP TKIP";;
+		*:TKIP*)
+		crypto="CCMP TKIP"
+		[ "$wfa_tkip_only" -gt 0 ] && crypto="TKIP"
+		;;
 	esac
 
 	# use crypto/auth settings for building the hostapd config

@@ -672,7 +672,10 @@ enable_qcawifi() {
 	[ -n "$promisc" ] && iwpriv "$phy" promisc $promisc
 
 	config_get mode0 "$device" mode0
-	[ -n "$mode0" ] && iwpriv "$phy" fc_buf_min 0
+	[ -n "$mode0" ] && iwpriv "$phy" fc_buf_min 2501
+
+	config_get mode1 "$device" mode1
+	[ -n "$mode1" ] && iwpriv "$phy" fc_buf_min 0
 
 	handle_aggr_burst() {
 		local value="$1"

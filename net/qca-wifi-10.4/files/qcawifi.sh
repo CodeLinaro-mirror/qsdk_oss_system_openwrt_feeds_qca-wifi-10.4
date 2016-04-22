@@ -720,6 +720,9 @@ enable_qcawifi() {
         config_get pas_scanen "$device" pas_scanen
         [ -n "$pas_scanen" ] && iwpriv "$phy" pas_scanen "${pas_scanen}"
 
+        config_get delay_stavapup "$device" delay_stavapup
+        [ -n "$delay_stavapup" ] && iwpriv "$phy" delay_stavapup "${delay_stavapup}"
+
 	if [ -f /lib/wifi/wifi_nss_olcfg ]; then
 		nss_wifi_olcfg="$(cat /lib/wifi/wifi_nss_olcfg)"
 		if [ $nss_wifi_olcfg != 0 ]; then

@@ -1636,6 +1636,7 @@ pre_qcawifi() {
 			[ ! -f /etc/init.d/hyd ] || /etc/init.d/hyd stop_wifidown
 			[ ! -f /etc/init.d/ssid_steering ] || /etc/init.d/ssid_steering stop
 			[ ! -f /etc/init.d/mcsd ] || /etc/init.d/mcsd stop
+			[ ! -f /etc/init.d/wsplcd ] || /etc/init.d/wsplcd stop
 
 			rm -f /var/run/wifi-wps-enhc-extn.conf
 			[ -r /var/run/wifi-wps-enhc-extn.pid ] && kill "$(cat "/var/run/wifi-wps-enhc-extn.pid")"
@@ -1675,10 +1676,11 @@ post_qcawifi() {
 
 			eval "type qwrap_setup" >/dev/null 2>&1 && qwrap_setup && disable_qcawifi
 
-			# The init script will check whether lbd is actually
-			# enabled
+			# These init scripts are assumed to check whether the feature is
+			# actually enabled and do nothing if it is not.
 			[ ! -f /etc/init.d/lbd ] || /etc/init.d/lbd start
 			[ ! -f /etc/init.d/ssid_steering ] || /etc/init.d/ssid_steering start
+			[ ! -f /etc/init.d/wsplcd ] || /etc/init.d/wsplcd start
 
 			config_get_bool wps_pbc_extender_enhance qcawifi wps_pbc_extender_enhance 0
 			[ ${wps_pbc_extender_enhance} -ne 0 ] && { \

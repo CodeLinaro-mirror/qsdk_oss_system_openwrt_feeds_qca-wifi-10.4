@@ -214,6 +214,10 @@ load_qcawifi() {
 	local umac_args
 	local adf_args
         local cfg_low_targ_clkspeed
+	local board_name
+        [ -f /tmp/sysinfo/board_name ] && {
+                board_name=$(cat /tmp/sysinfo/board_name)
+        }
 
 	low_mem_system=$(is_low_mem_system)
 	if [ $low_mem_system = "true" ]; then
@@ -340,6 +344,12 @@ load_qcawifi() {
         config_get enable_mesh_peer_cap_update qcawifi enable_mesh_peer_cap_update
         [ -n "$enable_mesh_peer_cap_update" ] && append umac_args "enable_mesh_peer_cap_update=$enable_mesh_peer_cap_update"
     fi
+# The internal direct attach radio should always be wifi0
+	case "$board_name" in
+                ap152 | ap147 | ap151 | ap135 | ap137)
+			append umac_args "wifi_start_idx=1"
+		;;
+	esac
 
 	for mod in $(cat /lib/wifi/qca-wifi-modules); do
 		case ${mod} in

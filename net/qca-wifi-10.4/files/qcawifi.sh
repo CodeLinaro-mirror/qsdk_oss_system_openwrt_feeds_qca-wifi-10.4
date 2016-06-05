@@ -723,6 +723,15 @@ enable_qcawifi() {
         config_get delay_stavapup "$device" delay_stavapup
         [ -n "$delay_stavapup" ] && iwpriv "$phy" delay_stavapup "${delay_stavapup}"
 
+        config_get tid_override_queue_map "$device" tid_override_queue_map
+        [ -n "$tid_override_queue_map" ] && iwpriv "$phy" queue_map "${tid_override_queue_map}"
+
+        config_get channel_block_mode "$device" channel_block_mode
+        [ -n "$channel_block_mode" ] && iwpriv "$phy" acs_bmode "${channel_block_mode}"
+
+        config_get no_vlan "$device" no_vlan
+        [ -n "$no_vlan" ] && iwpriv "$phy" no_vlan "${no_vlan}"
+
 	if [ -f /lib/wifi/wifi_nss_olcfg ]; then
 		nss_wifi_olcfg="$(cat /lib/wifi/wifi_nss_olcfg)"
 		if [ $nss_wifi_olcfg != 0 ]; then
@@ -1387,6 +1396,12 @@ enable_qcawifi() {
 
 		config_get revsig160  "$vif" revsig160
 		[ -n "$revsig160" ] && iwpriv "$ifname" revsig160 "$revsig160"
+
+		config_get channel_block_list "$vif" channel_block_list
+		[ -n "$channel_block_list" ] && wifitool "$ifname" block_acs_channel "$channel_block_list"
+
+		config_get rept_spl  "$vif" rept_spl
+		[ -n "$rept_spl" ] && iwpriv "$ifname" rept_spl "$rept_spl"
 
 		local net_cfg bridge
 		net_cfg="$(find_net_config "$vif")"

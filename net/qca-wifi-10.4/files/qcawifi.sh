@@ -214,6 +214,8 @@ load_qcawifi() {
 	local umac_args
 	local adf_args
         local cfg_low_targ_clkspeed
+	local qca_da_needed=0
+	local device
 	local board_name
         [ -f /tmp/sysinfo/board_name ] && {
                 board_name=$(cat /tmp/sysinfo/board_name)
@@ -377,6 +379,22 @@ load_qcawifi() {
 
 		esac
 	done
+
+       # Remove DA modules, if no DA chipset found
+	for device in $(ls -d /sys/class/net/wifi* 2>&-); do
+		[[ -f $device/5g_maxchwidth ]] || {
+			qca_da_needed=1
+			break
+		}
+	done
+	if [ $qca_da_needed -eq 0 ]; then
+		rmmod ath_pktlog > /dev/null 2> /dev/null
+		rmmod qca_da > /dev/null 2> /dev/null
+		rmmod ath_dev > /dev/null 2> /dev/null
+		rmmod hst_tx99 > /dev/null 2> /dev/null
+		rmmod ath_rate_atheros > /dev/null 2> /dev/null
+		rmmod ath_hal > /dev/null 2> /dev/null
+	fi
 }
 
 unload_qcawifi() {
@@ -738,6 +756,9 @@ enable_qcawifi() {
 
         config_get tid_override_queue_map "$device" tid_override_queue_map
         [ -n "$tid_override_queue_map" ] && iwpriv "$phy" queue_map "${tid_override_queue_map}"
+
+        config_get channel_block_mode "$device" channel_block_mode
+        [ -n "$channel_block_mode" ] && iwpriv "$phy" acs_bmode "${channel_block_mode}"
 
 	if [ -f /lib/wifi/wifi_nss_olcfg ]; then
 		nss_wifi_olcfg="$(cat /lib/wifi/wifi_nss_olcfg)"
@@ -1425,6 +1446,9 @@ enable_qcawifi() {
 
 		config_get revsig160  "$vif" revsig160
 		[ -n "$revsig160" ] && iwpriv "$ifname" revsig160 "$revsig160"
+
+		config_get channel_block_list "$vif" channel_block_list
+		[ -n "$channel_block_list" ] && wifitool "$ifname" block_acs_channel "$channel_block_list"
 
 		local net_cfg bridge
 		net_cfg="$(find_net_config "$vif")"

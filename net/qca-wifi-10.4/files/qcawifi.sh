@@ -396,7 +396,7 @@ load_qcawifi() {
 
        # Remove DA modules, if no DA chipset found
 	for device in $(ls -d /sys/class/net/wifi* 2>&-); do
-		[[ -f $device/5g_maxchwidth ]] || {
+		[[ -f $device/is_offload ]] || {
 			qca_da_needed=1
 			break
 		}

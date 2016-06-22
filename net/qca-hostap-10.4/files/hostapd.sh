@@ -828,6 +828,7 @@ hostapd_setup_vif() {
 	esac
 	[ "$channel" = auto ] && channel=
 	[ -n "$channel" -a -z "$hwmode" ] && wifi_fixup_hwmode "$device"
+        rm -f /var/run/hostapd-$ifname.conf
 	cat > /var/run/hostapd-$ifname.conf <<EOF
 driver=$driver
 interface=$ifname

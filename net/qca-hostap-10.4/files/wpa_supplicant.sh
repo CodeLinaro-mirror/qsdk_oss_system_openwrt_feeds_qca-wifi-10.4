@@ -241,6 +241,7 @@ wpa_supplicant_setup_vif() {
 	ctrl_interface="/var/run/wpa_supplicant-$ifname"
 
 	rm -rf $ctrl_interface
+        rm -f /var/run/wpa_supplicant-$ifname.conf
 	cat > /var/run/wpa_supplicant-$ifname.conf <<EOF
 ctrl_interface=$ctrl_interface
 $wps_config_methods

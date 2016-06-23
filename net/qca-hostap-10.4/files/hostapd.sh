@@ -847,10 +847,6 @@ EOF
 	if [ $wps_vap_tie_dbdc -ne 0 ]; then
 		echo -e "/var/run/hostapd-$ifname.conf \c\h" >> /tmp/hostapd_conf_filename
 	else
-        if ! [ -f "/var/run/hostapd-global.pid" ]
-        then
-            hostapd -g /var/run/hostapd/global -B -P /var/run/hostapd-global.pid
-        fi
 		[ -f "/var/run/hostapd-$ifname.lock" ] &&
 			rm /var/run/hostapd-$ifname.lock
 		wpa_cli -g /var/run/hostapd/global raw ADD bss_config=$ifname:/var/run/hostapd-$ifname.conf
@@ -862,14 +858,3 @@ EOF
 	fi
 }
 
-hostapd_common_cleanup() {
-	killall hostapd wpa_supplicant
-	if [ -f "/var/run/wpa_supplicant-global.pid" ]
-	then
-		rm /var/run/wpa_supplicant-global.pid
-	fi
-	if [ -f "/var/run/hostapd-global.pid" ]
-	then
-		rm /var/run/hostapd-global.pid
-	fi
-}

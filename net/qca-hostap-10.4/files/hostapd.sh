@@ -768,47 +768,6 @@ EOF
 
 }
 
-# lock_file - full path to lock file
-# time_out - period for aquiring lock
-acquire_lock() {
-	local lock_file="$1"
-	local time_out="$2"
-	local t=0
-	while ! [ -f "$lock_file" ] || [ -f "$lock_file" ] \
-		&& [ "$(cat $lock_file 2>/dev/null)" != "$$" ]
-	do
-		t=$((t+1))
-		if [ $t -eq $time_out ]
-		then
-			#forcibly taking the lock
-			echo "$$" > $lock_file 2> /dev/null
-			return 1
-		fi
-		if [ -f "$lock_file" ]
-		then
-			locked_pid=$(head -1 $lock_file 2>/dev/null)
-			if [ "$locked_pid" -eq "$locked_pid" 2>/dev/null ]
-			then
-				if ! [ -e "/proc/$locked_pid" ]
-				then
-					rm -f $lock_file
-				fi
-			else
-				locked_pid=-1
-				rm -f $lock_file
-			fi
-		fi
-
-		set -o noclobber; echo "$$" 2> /dev/null > $lock_file
-		sleep 1
-	done
-	return 0
-}
-
-release_lock() {
-	local lock_file="$1"
-	rm -f $lock_file
-}
 
 hostapd_setup_vif() {
 	local vif="$1" && shift
@@ -869,6 +828,7 @@ hostapd_setup_vif() {
 	esac
 	[ "$channel" = auto ] && channel=
 	[ -n "$channel" -a -z "$hwmode" ] && wifi_fixup_hwmode "$device"
+	rm -f /var/run/hostapd-$ifname.conf
 	cat > /var/run/hostapd-$ifname.conf <<EOF
 driver=$driver
 interface=$ifname
@@ -887,11 +847,6 @@ EOF
 	if [ $wps_vap_tie_dbdc -ne 0 ]; then
 		echo -e "/var/run/hostapd-$ifname.conf \c\h" >> /tmp/hostapd_conf_filename
 	else
-	acquire_lock "/var/run/hostapd-single-instance.lock" 30
-        if ! [ -f "/var/run/hostapd-global.pid" ]
-        then
-            hostapd -g /var/run/hostapd/global -B -P /var/run/hostapd-global.pid
-        fi
 		[ -f "/var/run/hostapd-$ifname.lock" ] &&
 			rm /var/run/hostapd-$ifname.lock
 		wpa_cli -g /var/run/hostapd/global raw ADD bss_config=$ifname:/var/run/hostapd-$ifname.conf
@@ -901,17 +856,5 @@ EOF
 			hostapd_cli -i $ifname  -P $pid -a /lib/wifi/wps-hostapd-update-uci -p /var/run/hostapd-$device -B
 		fi
 	fi
-	release_lock "/var/run/hostapd-single-instance.lock"
 }
 
-hostapd_common_cleanup() {
-	killall hostapd wpa_supplicant
-	if [ -f "/var/run/wpa_supplicant-global.pid" ]
-	then
-		rm /var/run/wpa_supplicant-global.pid
-	fi
-	if [ -f "/var/run/hostapd-global.pid" ]
-	then
-		rm /var/run/hostapd-global.pid
-	fi
-}

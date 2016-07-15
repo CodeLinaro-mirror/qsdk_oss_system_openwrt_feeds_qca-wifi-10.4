@@ -441,7 +441,6 @@ disable_qcawifi() {
 
 	find_qcawifi_phy "$device" >/dev/null || return 1
 
-	lock /var/run/wifilock
 	# If qrfs is disabled in enable_qcawifi(),need to enable it
 	if [ -f /var/qrfs_disabled_by_wifi ] && [ $(cat /var/qrfs_disabled_by_wifi) == 1 ]; then
 		echo "1" > /proc/qrfs/enable
@@ -479,7 +478,6 @@ disable_qcawifi() {
 		}
 	done
 
-	lock -u /var/run/wifilock
 	return 0
 }
 
@@ -509,7 +507,6 @@ enable_qcawifi() {
 			;;
 		esac
 	fi
-	lock /var/run/wifilock
 	config_get channel "$device" channel
 	config_get vifs "$device" vifs
 	config_get txpower "$device" txpower
@@ -1656,7 +1653,6 @@ enable_qcawifi() {
 		. /lib/update_smp_affinity.sh
 		config_foreach enable_smp_affinity_wifi wifi-device
 	fi
-	lock -u /var/run/wifilock
 }
 
 setup_wps_enhc_device() {

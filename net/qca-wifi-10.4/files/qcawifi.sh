@@ -396,7 +396,7 @@ load_qcawifi() {
 
        # Remove DA modules, if no DA chipset found
 	for device in $(ls -d /sys/class/net/wifi* 2>&-); do
-		[[ -f $device/5g_maxchwidth ]] || {
+		[[ -f $device/is_offload ]] || {
 			qca_da_needed=1
 			break
 		}
@@ -441,7 +441,6 @@ disable_qcawifi() {
 
 	find_qcawifi_phy "$device" >/dev/null || return 1
 
-	lock /var/run/wifilock
 	# If qrfs is disabled in enable_qcawifi(),need to enable it
 	if [ -f /var/qrfs_disabled_by_wifi ] && [ $(cat /var/qrfs_disabled_by_wifi) == 1 ]; then
 		echo "1" > /proc/qrfs/enable
@@ -479,7 +478,6 @@ disable_qcawifi() {
 		}
 	done
 
-	lock -u /var/run/wifilock
 	return 0
 }
 
@@ -509,7 +507,6 @@ enable_qcawifi() {
 			;;
 		esac
 	fi
-	lock /var/run/wifilock
 	config_get channel "$device" channel
 	config_get vifs "$device" vifs
 	config_get txpower "$device" txpower
@@ -931,6 +928,12 @@ enable_qcawifi() {
 			       if [ -f /sys/class/net/$device/5g_maxchwidth ]; then
 			           maxchwidth="$(cat /sys/class/net/$device/5g_maxchwidth)"
 				   [ -n "$maxchwidth" ] && hwmode=11ACVHT$maxchwidth
+			       fi
+                               if [ "$mode" == "sta" ]; then
+                                   cat /sys/class/net/$device/hwmodes | grep  "11AC_VHT80_80"
+				   if [ $? -eq 0 ]; then
+			               hwmode=11ACVHT80_80
+				   fi
 			       fi;;
 			*b:*) hwmode=11B;;
 			*bg:*) hwmode=11G;;
@@ -1507,6 +1510,9 @@ enable_qcawifi() {
 		config_get rept_spl  "$vif" rept_spl
 		[ -n "$rept_spl" ] && iwpriv "$ifname" rept_spl "$rept_spl"
 
+		config_get cactimeout  "$vif" cactimeout
+		[ -n "$cactimeout" ] && iwpriv "$ifname" set_cactimeout "$cactimeout"
+
 		local net_cfg bridge
 		net_cfg="$(find_net_config "$vif")"
 		[ -z "$net_cfg" -o "$isolate" = 1 -a "$mode" = "wrap" ] || {
@@ -1643,10 +1649,10 @@ enable_qcawifi() {
 	fi
 
 	if [ -f "/lib/update_smp_affinity.sh" ]; then
+		config_load wireless
 		. /lib/update_smp_affinity.sh
 		config_foreach enable_smp_affinity_wifi wifi-device
 	fi
-	lock -u /var/run/wifilock
 }
 
 setup_wps_enhc_device() {
@@ -1757,7 +1763,7 @@ pre_qcawifi() {
 			eval "type wpc_teardown" >/dev/null 2>&1 && wpc_teardown
 			eval "type lowi_teardown" >/dev/null 2>&1 && lowi_teardown
 			[ ! -f /etc/init.d/lbd ] || /etc/init.d/lbd stop
-			[ ! -f /etc/init.d/hyd ] || /etc/init.d/hyd stop_wifidown
+			[ ! -f /etc/init.d/hyd ] || /etc/init.d/hyd stop
 			[ ! -f /etc/init.d/ssid_steering ] || /etc/init.d/ssid_steering stop
 			[ ! -f /etc/init.d/mcsd ] || /etc/init.d/mcsd stop
 			[ ! -f /etc/init.d/wsplcd ] || /etc/init.d/wsplcd stop
@@ -1773,7 +1779,7 @@ post_qcawifi() {
 
 	case "${action}" in
 		enable)
-			local icm_enable qwrap_enable
+			local icm_enable qwrap_enable lowi_enable
 
 			# Run a single hostapd instance for all the radio's
 			# Enables WPS VAP TIE feature
@@ -1798,7 +1804,11 @@ post_qcawifi() {
 				wpc_setup
 			}
 
-			eval "type lowi_setup" >/dev/null 2>&1 && lowi_setup
+			config_get_bool lowi_enable lowi enable 0
+			[ ${lowi_enable} -gt 0 ] && \
+				eval "type lowi_setup" >/dev/null 2>&1 && {
+				lowi_setup
+			}
 
 			eval "type qwrap_setup" >/dev/null 2>&1 && qwrap_setup && disable_qcawifi
 
@@ -1903,4 +1913,10 @@ EOF
 		unload_qcawifi > /dev/null
 		load_qcawifi > /dev/null
 	fi
+}
+
+# Handle traps here
+trap_qcawifi() {
+	# Release any locks taken
+	lock -u /var/run/wifilock
 }

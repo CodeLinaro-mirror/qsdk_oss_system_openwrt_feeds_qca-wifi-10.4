@@ -241,6 +241,7 @@ wpa_supplicant_setup_vif() {
 	ctrl_interface="/var/run/wpa_supplicant-$ifname"
 
 	rm -rf $ctrl_interface
+	rm -f /var/run/wpa_supplicant-$ifname.conf
 	cat > /var/run/wpa_supplicant-$ifname.conf <<EOF
 ctrl_interface=$ctrl_interface
 $wps_config_methods
@@ -276,10 +277,6 @@ network={
 }
 EOF
 	[ -z "$proto" -a "$key_mgmt" != "NONE" ] || {\
-		if ! [ -f "/var/run/wpa_supplicant-global.pid" ]
-		then
-			wpa_supplicant -g /var/run/wpa_supplicantglobal -B -P /var/run/wpa_supplicant-global.pid
-		fi
                 # If there is a change in path of wpa_supplicant-$ifname.lock file, please make the path
                 # change also in wrapd_api.c file.
 		[ -f "/var/run/wpa_supplicant-$ifname.lock" ] &&

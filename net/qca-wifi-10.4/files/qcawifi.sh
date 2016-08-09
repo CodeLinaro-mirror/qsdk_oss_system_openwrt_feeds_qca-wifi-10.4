@@ -1467,6 +1467,12 @@ enable_qcawifi() {
 		config_get vhtmcs "$vif" vhtmcs
 		[ -n "$vhtmcs" ] && iwpriv "$ifname" vhtmcs "$vhtmcs"
 
+		config_get dis_legacy "$vif" dis_legacy
+		[ -n "$dis_legacy" ] && iwpriv "$ifname" dis_legacy "$dis_legacy"
+
+		config_get set_bcn_rate "$vif" set_bcn_rate
+		[ -n "$set_bcn_rate" ] && iwpriv "$ifname" set_bcn_rate "$set_bcn_rate"
+
 		#support nawds
 		config_get nawds_mode "$vif" nawds_mode
 		[ -n "$nawds_mode" ] && wlanconfig "$ifname" nawds mode "${nawds_mode}"

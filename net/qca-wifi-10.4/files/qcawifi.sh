@@ -1485,6 +1485,9 @@ enable_qcawifi() {
 		config_get osen "$vif" osen
 		[ -n "$osen" ] && iwpriv "$ifname" osen "$osen"
 
+		config_get re_scalingfactor "$vif" re_scalingfactor
+		[ -n "$re_scalingfactor" ] && iwpriv "$ifname" set_whc_sfactor "$re_scalingfactor"
+
 		config_get_bool ap_isolation_enabled $device ap_isolation_enabled 0
 		config_get_bool isolate "$vif" isolate 0
 
@@ -1591,6 +1594,12 @@ enable_qcawifi() {
 
 		config_get vhtmcs "$vif" vhtmcs
 		[ -n "$vhtmcs" ] && iwpriv "$ifname" vhtmcs "$vhtmcs"
+
+		config_get dis_legacy "$vif" dis_legacy
+		[ -n "$dis_legacy" ] && iwpriv "$ifname" dis_legacy "$dis_legacy"
+
+		config_get set_bcn_rate "$vif" set_bcn_rate
+		[ -n "$set_bcn_rate" ] && iwpriv "$ifname" set_bcn_rate "$set_bcn_rate"
 
 		#support nawds
 		config_get nawds_mode "$vif" nawds_mode

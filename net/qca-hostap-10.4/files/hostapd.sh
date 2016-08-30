@@ -582,6 +582,11 @@ hostapd_set_bss_options() {
 		config_get hs20_deauth_req_timeout "$vif" hs20_deauth_req_timeout
 		[ -n "$hs20_deauth_req_timeout" ] && append "$var" "hs20_deauth_req_timeout=$hs20_deauth_req_timeout" "$N"
 
+		add_anqp_elem() {
+			append "$var" "anqp_elem=${1}" "$N"
+		}
+		config_list_foreach "$vif" anqp_elem add_anqp_elem
+
 		add_nai_realm() {
 			append "$var" "nai_realm=${1}" "$N"
 		}

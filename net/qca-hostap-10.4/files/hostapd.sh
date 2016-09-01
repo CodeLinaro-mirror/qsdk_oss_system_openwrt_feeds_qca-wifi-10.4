@@ -626,7 +626,15 @@ hostapd_set_bss_options() {
 		}
 		config_list_foreach "$vif" osu_service_desc add_osu_service_desc
 
+	else
+		config_get interworking "$vif" interworking
+		[ -n "$interworking" ] && append "$var" "interworking=$interworking" "$N"
 	fi
+
+	add_anqp_elem() {
+		append "$var" "anqp_elem=${1}" "$N"
+	}
+	config_list_foreach "$vif" anqp_elem add_anqp_elem
 
 	config_get osen "$vif" osen
 	[ -n "$osen" ] && append "$var" "osen=$osen" "$N"

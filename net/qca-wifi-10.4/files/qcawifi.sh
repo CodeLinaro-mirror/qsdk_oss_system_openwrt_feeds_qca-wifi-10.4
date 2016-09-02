@@ -1376,6 +1376,15 @@ enable_qcawifi() {
 		config_get_bool ext_ifu_acs "$vif" ext_ifu_acs
 		[ -n "$ext_ifu_acs" ] && iwpriv "$ifname" ext_ifu_acs "$ext_ifu_acs"
 
+		config_get_bool enable_rtt "$vif" enable_rtt
+		[ -n "$enable_rtt" ] && iwpriv "$ifname" enable_rtt "$enable_rtt"
+
+		config_get_bool enable_lci "$vif" enable_lci
+		[ -n "$enable_lci" ] && iwpriv "$ifname" enable_lci "$enable_lci"
+
+		config_get_bool enable_lcr "$vif" enable_lcr
+		[ -n "$enable_lcr" ] && iwpriv "$ifname" enable_lcr "$enable_lcr"
+
 		config_get_bool rrm "$vif" rrm
 		[ -n "$rrm" ] && iwpriv "$ifname" rrm "$rrm"
 

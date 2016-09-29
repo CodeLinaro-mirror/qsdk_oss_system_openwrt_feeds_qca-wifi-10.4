@@ -284,3 +284,23 @@ define KernelPackage/$(PKG_NAME)-unified-profile/install
 $(call KernelPackage/$(PKG_NAME)/install/Default,$(1))
 endef
 $(eval $(call KernelPackage,$(PKG_NAME)-unified-profile))
+
+# MIPS Lowmem variant
+define KernelPackage/$(PKG_NAME)-lowmem-profile
+$(call KernelPackage/$(PKG_NAME)/Default)
+  VARIANT:=lowmem-profile
+  DEPENDS+=@TARGET_ar71xx
+endef
+
+define KernelPackage/$(PKG_NAME)-lowmem-profile/Description
+$(call define KernelPackage/$(PKG_NAME)/Description/Default)
+endef
+
+define KernelPackage/$(PKG_NAME)-lowmem-profile/config
+$(call KernelPackage/$(PKG_NAME)/config/Default,-unified-perf)
+endef
+
+define KernelPackage/$(PKG_NAME)-lowmem-profile/install
+$(call KernelPackage/$(PKG_NAME)/install/Default,$(1))
+endef
+$(eval $(call KernelPackage,$(PKG_NAME)-lowmem-profile))

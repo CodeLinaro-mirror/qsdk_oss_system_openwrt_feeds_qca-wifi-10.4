@@ -577,8 +577,6 @@ hostapd_set_bss_options() {
 		[ -n "$qos_map_set" ] && append "$var" "qos_map_set=$qos_map_set" "$N"
 		config_get gas_frag_limit "$vif" gas_frag_limit
 		[ -n "$gas_frag_limit" ] && append "$var" "gas_frag_limit=$gas_frag_limit" "$N"
-		config_get gas_comeback_delay "$vif" gas_comeback_delay
-		[ -n "$gas_comeback_delay" ] && append "$var" "gas_comeback_delay=$gas_comeback_delay" "$N"
 		config_get hs20_deauth_req_timeout "$vif" hs20_deauth_req_timeout
 		[ -n "$hs20_deauth_req_timeout" ] && append "$var" "hs20_deauth_req_timeout=$hs20_deauth_req_timeout" "$N"
 
@@ -621,10 +619,21 @@ hostapd_set_bss_options() {
 		}
 		config_list_foreach "$vif" osu_service_desc add_osu_service_desc
 
+	else
+		config_get interworking "$vif" interworking
+		[ -n "$interworking" ] && append "$var" "interworking=$interworking" "$N"
 	fi
+
+	add_anqp_elem() {
+		append "$var" "anqp_elem=${1}" "$N"
+	}
+	config_list_foreach "$vif" anqp_elem add_anqp_elem
 
 	config_get osen "$vif" osen
 	[ -n "$osen" ] && append "$var" "osen=$osen" "$N"
+
+	config_get gas_comeback_delay "$vif" gas_comeback_delay
+	[ -n "$gas_comeback_delay" ] && append "$var" "gas_comeback_delay=$gas_comeback_delay" "$N"
 
 	if [ "$ieee80211r" -gt 0 ]
 	then
@@ -666,6 +675,7 @@ hostapd_get_vif_name () {
 	config_cb() {
 		local type="$1"
 		local section="$2"
+		local index="$(cat /sys/class/ieee80211/$phy/index)"
 
 		# section start
 		case "$type" in
@@ -684,9 +694,9 @@ hostapd_get_vif_name () {
 				config_get vifs "$device" vifs
 				append vifs "$CONFIG_SECTION"
 				config_set "$device" vifs "$vifs"
-				config_set "$device" phy "$phy"
 				for vif_interface in $vifs; do
-					[ "$device" = "radio0" ] && {
+					[ "$device" == "radio$index" ] && {
+						config_set "$device" phy "$phy"
 						vif=$vif_interface
 						config_get_bool hidden "$vif" hidden 0
 						append "$var" "ignore_broadcast_ssid=$hidden" "$N"

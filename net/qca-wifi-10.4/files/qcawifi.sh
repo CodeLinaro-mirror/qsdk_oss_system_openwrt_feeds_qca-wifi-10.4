@@ -1054,6 +1054,9 @@ enable_qcawifi() {
 		esac
 		iwpriv "$ifname" wds "$wds" >/dev/null 2>&1
 
+		config_get  backhaul "$vif" backhaul 0
+                iwpriv "$ifname" backhaul "$backhaul" >/dev/null 2>&1
+
 		config_get TxBFCTL "$vif" TxBFCTL
 		[ -n "$TxBFCTL" ] && iwpriv "$ifname" TxBFCTL "$TxBFCTL"
 
@@ -1758,6 +1761,13 @@ enable_qcawifi() {
 			enable_rps $ifname
 		fi
 
+                if [ "$backhaul" -eq 1 ]
+                then
+                        echo " $mode $ifname $phy" >> /var/run/son.conf
+                else
+                        echo " nbh_$mode $ifname $phy" >> /var/run/son.conf
+                fi
+
 	done
 
         config_get primaryradio "$device" primaryradio
@@ -1897,7 +1907,11 @@ pre_qcawifi() {
 			rm -f /var/run/iface_mgr.conf
 			[ -r /var/run/iface_mgr.pid ] && kill "$(cat "/var/run/iface_mgr.pid")"
                         rm -f /var/run/iface_mgr.pid
+			killall iface-mgr
 
+                        if [ -f  "/var/run/son.conf" ]; then
+                                rm /var/run/son.conf
+                        fi
 		;;
 	esac
 }

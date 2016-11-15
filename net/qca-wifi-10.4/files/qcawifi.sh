@@ -199,6 +199,7 @@ load_qcawifi() {
 	local device
 	local board_name
 	local def_pktlog_support=1
+	local ath_dev_args
 
 	[ -f /tmp/sysinfo/board_name ] && {
 		board_name=$(cat /tmp/sysinfo/board_name)
@@ -350,6 +351,9 @@ load_qcawifi() {
 	config_get enable_pktlog_support qcawifi enable_pktlog_support $def_pktlog_support
 	[ -n "$enable_pktlog_support" ] && append umac_args "enable_pktlog_support=$enable_pktlog_support"
 
+	config_get paprd_enable qcawifi paprd_enable
+	[ -n "$paprd_enable" ] && append ath_dev_args "paprd_enable=$paprd_enable"
+
 	for mod in $(cat /lib/wifi/qca-wifi-modules); do
 		case ${mod} in
 			umac) [ -d /sys/module/${mod} ] || { \
@@ -378,7 +382,17 @@ load_qcawifi() {
 				}
 			};;
 
-			qca_da|ath_dev|hst_tx99|ath_rate_atheros|ath_hal) [ -f /tmp/no_qca_da ] || { \
+			ath_dev) [ -f /tmp/no_qca_da ] || { \
+				[ -d /sys/module/${mod} ] || { \
+					insmod ${mod} ${ath_dev_args} || { \
+						lock -u /var/run/wifilock
+						unload_qcawifi
+						return 1
+					}
+				}
+			};;
+
+			qca_da|hst_tx99|ath_rate_atheros|ath_hal) [ -f /tmp/no_qca_da ] || { \
 				[ -d /sys/module/${mod} ] || { \
 					insmod ${mod} || { \
 						lock -u /var/run/wifilock
@@ -1769,11 +1783,14 @@ enable_qcawifi() {
 			enable_rps $ifname
 		fi
 
+		config_get macaddr "$device" macaddr
+		[ -n "$macaddr" ] && iwpriv "$phy" setHwaddr "$macaddr"
+
                 if [ "$backhaul" -eq 1 ]
                 then
-                        echo " $mode $ifname $phy" >> /var/run/son.conf
+                        echo " $mode $ifname $phy $macaddr" >> /var/run/son.conf
                 else
-                        echo " nbh_$mode $ifname $phy" >> /var/run/son.conf
+                        echo " nbh_$mode $ifname $phy $macaddr" >> /var/run/son.conf
                 fi
 
 	done

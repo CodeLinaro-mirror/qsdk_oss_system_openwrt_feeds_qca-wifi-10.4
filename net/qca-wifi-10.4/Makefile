@@ -304,3 +304,23 @@ define KernelPackage/$(PKG_NAME)-lowmem-profile/install
 $(call KernelPackage/$(PKG_NAME)/install/Default,$(1))
 endef
 $(eval $(call KernelPackage,$(PKG_NAME)-lowmem-profile))
+
+# Fulloffload variant
+define KernelPackage/$(PKG_NAME)-fulloffload
+$(call KernelPackage/$(PKG_NAME)/Default)
+ VARIANT:=fulloffload
+ DEPENDS+=@TARGET_ar71xx
+endef
+
+define KernelPackage/$(PKG_NAME)-fulloffload/Description
+$(call define KernelPackage/$(PKG_NAME)/Description/Default)
+endef
+
+define KernelPackage/$(PKG_NAME)-fulloffload/config
+$(call KernelPackage/$(PKG_NAME)/config/Default,-fulloffload)
+endef
+
+define KernelPackage/$(PKG_NAME)-fulloffload/install
+$(call KernelPackage/$(PKG_NAME)/install/Default,$(1))
+endef
+$(eval $(call KernelPackage,$(PKG_NAME)-fulloffload))

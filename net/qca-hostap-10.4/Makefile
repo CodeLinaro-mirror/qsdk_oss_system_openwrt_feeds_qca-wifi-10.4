@@ -1,5 +1,6 @@
 
 include $(TOPDIR)/rules.mk
+include $(INCLUDE_DIR)/kernel.mk
 
 PKG:=qca-hostap
 PKG_NAME:=$(PKG)-10.4
@@ -123,6 +124,11 @@ define Build/Configure
 		$(CP) ./files/hostapd-$(LOCAL_VARIANT).config $(PKG_BUILD_DIR)/hostapd/.config \
 	)
 	$(CP) ./files/wpa_supplicant-10.4-$(LOCAL_VARIANT).config $(PKG_BUILD_DIR)/wpa_supplicant/.config
+ifeq ($(findstring 4.4, $(LINUX_VERSION)),)
+ifeq ($(LOCAL_VARIANT),default)
+	echo "CONFIG_NO_LINUX_SOCK_WAR=y" >> $(PKG_BUILD_DIR)/wpa_supplicant/.config
+endif
+endif
 endef
 
 TARGET_CPPFLAGS += \

@@ -196,6 +196,7 @@ load_qcawifi() {
 	local ol_args
         local cfg_low_targ_clkspeed
 	local qca_da_needed=0
+	local qca_ol_needed=0
 	local device
 	local board_name
 	local def_pktlog_support=1
@@ -373,12 +374,13 @@ load_qcawifi() {
 				}
 			};;
 
-			qca_ol) [ -d /sys/module/${mod} ] || { \
-
-				insmod ${mod} ${ol_args} || { \
-					lock -u /var/run/wifilock
-					unload_qcawifi
-					return 1
+			qca_ol) [ -f /tmp/no_qca_ol ] || { \
+					[ -d /sys/module/${mod} ] || { \
+					insmod ${mod} ${ol_args} || { \
+						lock -u /var/run/wifilock
+						unload_qcawifi
+						return 1
+					}
 				}
 			};;
 
@@ -423,13 +425,23 @@ load_qcawifi() {
 		esac
 	done
 
-       # Remove DA modules, if no DA chipset found
+       # Remove DA/OL modules, if no DA/OL chipset found
 	for device in $(ls -d /sys/class/net/wifi* 2>&-); do
 		[[ -f $device/is_offload ]] || {
 			qca_da_needed=1
-			break
+		}
+		[[ -f $device/is_offload ]] && {
+			qca_ol_needed=1
 		}
 	done
+
+	if [ $qca_ol_needed -eq 0 ]; then
+		if [ ! -f /tmp/no_qca_ol ]; then
+			echo "No offload chipsets found." >/dev/console
+			rmmod qca_ol > /dev/null 2> /dev/null
+			cat "1" > /tmp/no_qca_ol
+		fi
+	fi
 
 	if [ $qca_da_needed -eq 0 ]; then
 		if [ ! -f /tmp/no_qca_da ]; then

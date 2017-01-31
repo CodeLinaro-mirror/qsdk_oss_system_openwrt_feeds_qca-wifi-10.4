@@ -1623,6 +1623,9 @@ enable_qcawifi() {
 		config_get re_scalingfactor "$vif" re_scalingfactor
 		[ -n "$re_scalingfactor" ] && iwpriv "$ifname" set_whc_sfactor "$re_scalingfactor"
 
+                config_get caprssi "$device" caprssi
+                [ -n "$caprssi" ] && iwpriv "$vif" caprssi "${caprssi}"
+
 		config_get_bool ap_isolation_enabled $device ap_isolation_enabled 0
 		config_get_bool isolate "$vif" isolate 0
 

@@ -1,0 +1,44 @@
+diff --git a/wpa_supplicant/wpa_supplicant.c b/wpa_supplicant/wpa_supplicant.c
+index ef55fdc..37d05ba 100644
+--- a/wpa_supplicant/wpa_supplicant.c
++++ b/wpa_supplicant/wpa_supplicant.c
+@@ -108,6 +108,8 @@ const char *const wpa_supplicant_full_license5 =
+ "\n";
+ #endif /* CONFIG_NO_STDOUT_DEBUG */
+ 
++struct wpa_global *global_iface = NULL;
++
+ /* Configure default/group WEP keys for static WEP */
+ int wpa_set_wep_keys(struct wpa_supplicant *wpa_s, struct wpa_ssid *ssid)
+ {
+@@ -3253,6 +3255,14 @@ static void wpa_supplicant_rx_eapol_bridge(void *ctx, const u8 *src_addr,
+ 		return;
+ 	eth = (const struct l2_ethhdr *) buf;
+ 
++	if(wpa_s->global != global_iface) {
++		wpa_printf(MSG_INFO, "XXXXX: wpa_s->global is invalid");
++		return;
++	} else {
++		wpa_printf(MSG_INFO, "wpa_s->ifname is %s\n",wpa_s->ifname);
++	}
++
++
+ 	if (os_memcmp(eth->h_dest, wpa_s->own_addr, ETH_ALEN) != 0 &&
+ 	    !(eth->h_dest[0] & 0x01)) {
+ 		wpa_dbg(wpa_s, MSG_DEBUG, "RX EAPOL from " MACSTR " to " MACSTR
+@@ -4557,6 +4567,7 @@ static void wpa_supplicant_deinit_iface(struct wpa_supplicant *wpa_s,
+ 		wpa_s->conf = NULL;
+ 	}
+ 
++	wpa_s->global = NULL;
+ 	os_free(wpa_s->ssids_from_scan_req);
+ 
+ 	os_free(wpa_s);
+@@ -4592,6 +4603,7 @@ struct wpa_supplicant * wpa_supplicant_add_iface(struct wpa_global *global,
+ 		return NULL;
+ 
+ 	wpa_s->global = global;
++	global_iface = global;
+ 
+ 	t_iface = *iface;
+ 	if (global->params.override_driver) {

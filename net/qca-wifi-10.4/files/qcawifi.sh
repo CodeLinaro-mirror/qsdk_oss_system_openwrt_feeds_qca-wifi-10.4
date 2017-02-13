@@ -1623,6 +1623,9 @@ enable_qcawifi() {
 		config_get re_scalingfactor "$vif" re_scalingfactor
 		[ -n "$re_scalingfactor" ] && iwpriv "$ifname" set_whc_sfactor "$re_scalingfactor"
 
+		config_get root_distance "$vif" root_distance
+		[ -n "$root_distance" ] && iwpriv "$ifname" set_whc_dist "$root_distance"
+
                 config_get caprssi "$device" caprssi
                 [ -n "$caprssi" ] && iwpriv "$vif" caprssi "${caprssi}"
 

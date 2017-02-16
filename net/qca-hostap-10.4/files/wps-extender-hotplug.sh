@@ -16,7 +16,7 @@
 
 if [ "$ACTION" = "pressed" -a "$BUTTON" = "wps" ]; then
 	local num
-
+    [ -r /var/run/son_active ] && exit 0
 	[ -r /var/run/wifi-wps-enhc-extn.conf ] || exit 0
 	echo "" > /dev/console
 	echo "WPS PUSH BUTTON EVENT DETECTED" > /dev/console

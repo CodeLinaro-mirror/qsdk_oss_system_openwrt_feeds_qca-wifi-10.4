@@ -883,6 +883,9 @@ enable_qcawifi() {
         config_get no_vlan "$device" no_vlan
         [ -n "$no_vlan" ] && iwpriv "$phy" no_vlan "${no_vlan}"
 
+        config_get ul_hyst "$device" ul_hyst
+        [ -n "$ul_hyst" ] && iwpriv "$phy" ul_hyst "${ul_hyst}"
+
         config_get discon_time qcawifi discon_time 10
         [ -n "$discon_time" ] && iwpriv "$phy" discon_time "${discon_time}"
 

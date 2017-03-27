@@ -1629,8 +1629,8 @@ enable_qcawifi() {
 		config_get root_distance "$vif" root_distance
 		[ -n "$root_distance" ] && iwpriv "$ifname" set_whc_dist "$root_distance"
 
-                config_get caprssi "$device" caprssi
-                [ -n "$caprssi" ] && iwpriv "$vif" caprssi "${caprssi}"
+                config_get caprssi "$vif" caprssi
+                [ -n "$caprssi" ] && iwpriv "$ifname" caprssi "${caprssi}"
 
 		config_get_bool ap_isolation_enabled $device ap_isolation_enabled 0
 		config_get_bool isolate "$vif" isolate 0

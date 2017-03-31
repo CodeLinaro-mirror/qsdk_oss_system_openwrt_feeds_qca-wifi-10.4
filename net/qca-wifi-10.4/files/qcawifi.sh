@@ -312,11 +312,19 @@ unload_qcawifi() {
 	done
 }
 
+disable_recover_qcawifi() {
+       disable_qcawifi $@ 1
+}
+			
+enable_recover_qcawifi() {
+       enable_qcawifi $@ 1
+}
 
 disable_qcawifi() {
 	local device="$1"
 	local parent
 	local retval=0
+        local recover="$2"
 
 	echo "$DRIVERS disable radio $1" >/dev/console
 	find_qcawifi_phy "$device" ||  retval=1
@@ -349,7 +357,9 @@ disable_qcawifi() {
 				}
 				ifconfig "$dev" down
 				unbridge "$dev"
-				wlanconfig "$dev" destroy
+                                if [ -z "$recover" ] || [ "$recover" -eq "0" ]; then
+				    wlanconfig "$dev" destroy
+                                fi
 			}
 		}
 	done
@@ -363,6 +373,7 @@ disable_qcawifi() {
 enable_qcawifi() {
 	local device="$1"
 	echo "$DRIVERS: enable radio $1" >/dev/console
+        local recover="$2"
 
 	load_qcawifi
 
@@ -698,13 +709,14 @@ enable_qcawifi() {
 
 		[ "$nosbeacon" = 1 ] || nosbeacon=""
 		[ -n "${DEBUG}" ] && echo wlanconfig "$ifname" create wlandev "$phy" wlanmode "$wlanmode" ${wlanaddr:+wlanaddr "$wlanaddr"} ${nosbeacon:+nosbeacon}
-		ifname=$(/usr/sbin/wlanconfig "$ifname" create wlandev "$phy" wlanmode "$wlanmode" ${wlanaddr:+wlanaddr "$wlanaddr"} ${nosbeacon:+nosbeacon})
-		[ $? -ne 0 ] && {
-			echo "enable_qcawifi($device): Failed to set up $mode vif $ifname" >&2
-			continue
-		}
-		config_set "$vif" ifname "$ifname"
-
+                if [ -z "$recover" ] || [ "$recover" -eq "0" ]; then
+		    ifname=$(/usr/sbin/wlanconfig "$ifname" create wlandev "$phy" wlanmode "$wlanmode" ${wlanaddr:+wlanaddr "$wlanaddr"} ${nosbeacon:+nosbeacon})
+		    [ $? -ne 0 ] && {
+			    echo "enable_qcawifi($device): Failed to set up $mode vif $ifname" >&2
+			    continue
+ 		    }
+		    config_set "$vif" ifname "$ifname"
+                fi
 		config_get hwmode "$device" hwmode auto
 		config_get htmode "$device" htmode auto
 

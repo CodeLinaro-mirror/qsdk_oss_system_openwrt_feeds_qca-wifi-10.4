@@ -473,7 +473,7 @@ unload_qcawifi() {
 }
 
 
-disable_qcawifi() {
+_disable_qcawifi() {
 	local device="$1"
 	local parent
 	local retval=0
@@ -520,6 +520,13 @@ disable_qcawifi() {
 	done
 
 	return 0
+}
+
+disable_qcawifi() {
+	local device="$1"
+	lock /var/run/wifilock
+	_disable_qcawifi "$device"
+	lock -u /var/run/wifilock
 }
 
 enable_qcawifi() {
@@ -581,6 +588,8 @@ enable_qcawifi() {
 		fi
 	fi
 
+	lock /var/run/wifilock
+
 	config_get phy "$device" phy
 
 	config_get preCACEn "$device" preCACEn
@@ -588,7 +597,10 @@ enable_qcawifi() {
 
 	config_get country "$device" country
 	if [ -z "$country" ]; then
-		set_default_country $device || return 1
+		if ! set_default_country $device; then
+			lock -u /var/run/wifilock
+			return 1
+		fi
 	else
 		# If the country parameter is a number (either hex or decimal), we
 		# assume it's a regulatory domain - i.e. we use iwpriv setCountryID.
@@ -1832,6 +1844,8 @@ enable_qcawifi() {
 		. /lib/update_smp_affinity.sh
 		config_foreach enable_smp_affinity_wifi wifi-device
 	fi
+
+	lock -u /var/run/wifilock
 }
 
 setup_wps_enhc_device() {
@@ -1927,6 +1941,7 @@ pre_qcawifi() {
 
 	config_load wireless
 
+	lock /var/run/wifilock
 	case "${action}" in
 		disable)
 			config_get_bool wps_vap_tie_dbdc qcawifi wps_vap_tie_dbdc 0
@@ -1960,11 +1975,13 @@ pre_qcawifi() {
                         fi
 		;;
 	esac
+	lock -u /var/run/wifilock
 }
 
 post_qcawifi() {
 	local action=${1}
 
+	lock /var/run/wifilock
 	case "${action}" in
 		enable)
 			local icm_enable qwrap_enable lowi_enable
@@ -1998,7 +2015,7 @@ post_qcawifi() {
 				lowi_setup
 			}
 
-			eval "type qwrap_setup" >/dev/null 2>&1 && qwrap_setup && disable_qcawifi
+			eval "type qwrap_setup" >/dev/null 2>&1 && qwrap_setup && _disable_qcawifi
 
 			# These init scripts are assumed to check whether the feature is
 			# actually enabled and do nothing if it is not.
@@ -2018,6 +2035,7 @@ post_qcawifi() {
 
 		;;
 	esac
+	lock -u /var/run/wifilock
 }
 
 check_qcawifi_device() {

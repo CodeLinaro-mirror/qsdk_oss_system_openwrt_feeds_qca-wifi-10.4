@@ -1819,12 +1819,6 @@ enable_qcawifi() {
 		config_get macaddr "$device" macaddr
 		[ -n "$macaddr" ] && iwpriv "$phy" setHwaddr "$macaddr"
 
-                if [ "$backhaul" -eq 1 ]
-                then
-                        echo " $mode $ifname $phy $macaddr" >> /var/run/son.conf
-                else
-                        echo " nbh_$mode $ifname $phy $macaddr" >> /var/run/son.conf
-                fi
 
 	done
 
@@ -2028,6 +2022,8 @@ post_qcawifi() {
 				rm -f /var/run/wifi-wps-enhc-extn.conf
 				setup_wps_enhc
 			}
+			config_load wireless
+			config_foreach son_get_config wifi-device
 
                         rm -f /etc/ath/iface_mgr.conf
                         rm -f /var/run/iface_mgr.pid
@@ -2130,4 +2126,27 @@ EOF
 trap_qcawifi() {
 	# Release any locks taken
 	lock -u /var/run/wifilock
+}
+
+son_get_config()
+{
+	config_load wireless
+	local device="$1"
+	config_get vifs $device vifs
+	for vif in $vifs; do
+		config_get disabled $device disabled 1
+		config_get backhaul "$vif" backhaul 0
+		config_get mode $vif mode
+		config_get ifname $vif ifname
+		local macaddr="$(config_get "$device" macaddr)"
+		if [ $disabled -eq 0 ]; then
+			if [ $backhaul -eq 1 ]; then
+				echo " $mode $ifname $device $macaddr"  >> /var/run/son.conf
+			else
+				echo " nbh_$mode $ifname $device $macaddr"  >> /var/run/son.conf
+			fi
+		else
+			continue
+		fi
+	done
 }

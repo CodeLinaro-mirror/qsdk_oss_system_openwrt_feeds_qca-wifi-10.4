@@ -8,7 +8,10 @@
 
 IFNAME=$1
 CMD=$2
-. /sbin/wifi detect
+
+if [ $CMD = "WPS-NEW-AP-SETTINGS" ]; then
+	. /sbin/wifi detect
+fi
 
 local parent=$(cat /sys/class/net/${IFNAME}/parent)
 

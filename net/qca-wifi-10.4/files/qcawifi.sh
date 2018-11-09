@@ -462,6 +462,7 @@ unload_qcawifi() {
 	config_foreach disable_qcawifi wifi-device
 	eval "type lowi_teardown" >/dev/null 2>&1 && lowi_teardown
 	sleep 3
+	killall cfrtool
 	lock /var/run/wifilock
 	for mod in $(cat /lib/wifi/qca-wifi-modules | sed '1!G;h;$!d'); do
         case ${mod} in
